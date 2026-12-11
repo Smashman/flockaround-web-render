@@ -285,14 +285,18 @@ export class Bird {
     const frameWidth = Math.floor(sheetImage.width / frameCount);
     const frameHeight = sheetImage.height;
 
+    const towardsIndex = frameNames.indexOf("towards");
+
     const textures = frameNames.reduce(
       (accumulator, frameName, index) => {
+        // Like the game, frames missing from the sheet fall back to "towards".
+        const frameIndex = index < frameCount ? index : towardsIndex;
         return {
           ...accumulator,
           [frameName]: new Texture({
             source: sheetImage.source,
             frame: new Rectangle(
-              frameWidth * index,
+              frameWidth * frameIndex,
               0,
               frameWidth,
               frameHeight,

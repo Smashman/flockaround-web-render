@@ -152,7 +152,7 @@ export const renderBird = async (
   const controlsDiv = createControls(bird, index);
 
   renderElement.append(controlsDiv);
-  renderElement.style = `width: ${canvasDimension}px`;
+  renderElement.style.width = `${canvasDimension}px`;
   renderElement.classList.add("success");
 
   app.ticker.add((ticker) => {
