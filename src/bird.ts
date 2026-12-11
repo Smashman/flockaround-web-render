@@ -557,8 +557,13 @@ export class Bird {
   updateTime(deltaMS: number) {
     const timeDelta = deltaMS / 1000;
 
-    this.headShaders.shiny.resources.timeUniforms.uniforms.uTime += timeDelta;
-    this.bodyShaders.shiny.resources.timeUniforms.uniforms.uTime += timeDelta;
+    // 10 cycles of the shiny stripe pattern (0.06 / 0.1 = 0.6s in shiny.frag), so wrapping is seamless.
+    const shinyTimeWrap = 6;
+
+    const headTime = this.headShaders.shiny.resources.timeUniforms.uniforms;
+    const bodyTime = this.bodyShaders.shiny.resources.timeUniforms.uniforms;
+    headTime.uTime = (headTime.uTime + timeDelta) % shinyTimeWrap;
+    bodyTime.uTime = (bodyTime.uTime + timeDelta) % shinyTimeWrap;
 
     this.movementTimer += deltaMS * this.movementAnimationSpeed;
 
