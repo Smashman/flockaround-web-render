@@ -95,8 +95,6 @@ export const renderBird = async (
   const app = await initialisePixiApp(renderElement);
 
   const mainContainer = new Container();
-  mainContainer.width = viewfinderDimension;
-  mainContainer.height = viewfinderDimension;
   mainContainer.position.x = canvasDimension / 2;
   mainContainer.position.y = canvasDimension / 2 + viewfinderDimension / 2;
 

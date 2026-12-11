@@ -42,7 +42,7 @@ export interface BirdConfig {
   sex: 0 | 1 | 2;
   spawn_type: number;
   idle_animation: 0 | 1;
-  bird_animation_override: [];
+  bird_animation_override: [{ from: number; to: number }] | [];
   movement_type: 0 | 1;
   should_sink_when_flying: boolean;
   move_head_when_tweeting: boolean;
@@ -74,7 +74,7 @@ export type TwoDimensionalBirdConfigDimensionOffsets =
   BirdConfigDimensionOffsets<BirdDimensionXY>;
 
 interface IDObject {
-  id: string;
+  id: number;
 }
 
 interface PathObject {
