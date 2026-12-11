@@ -416,13 +416,14 @@ export class Bird {
         this.viewfinderDimension);
     return {
       scale: newScale,
-      yPosition: offsets.foot * newScale,
+      yPosition: (offsets.foot + offsets.centre) * newScale,
     };
   }
 
   private calculateTwoDimensionScalePosition(offsets: TwoDimensionalOffsets) {
     const oppositeLength = this.headOffset.y + offsets.head.y - offsets.foot.y;
-    const adjacentLength = offsets.foot.x + this.headOffset.x + offsets.head.x;
+    // The game mirrors the foot's X offset relative to the head's, so adding foot.x
+    const adjacentLength = this.headOffset.x + offsets.head.x + offsets.foot.x;
 
     const hypotenuseLength = Math.sqrt(
       Math.pow(adjacentLength, 2) + Math.pow(oppositeLength, 2),
@@ -435,9 +436,14 @@ export class Bird {
       y: offsets.foot.y + oppositeLength / 2,
     };
 
+    const centre = {
+      x: midPointOfHypotenuse.x + offsets.centre.x,
+      y: midPointOfHypotenuse.y + offsets.centre.y,
+    };
+
     const newPosition = {
-      x: -midPointOfHypotenuse.x * newScale,
-      y: -midPointOfHypotenuse.y * newScale - this.viewfinderDimension / 2,
+      x: -centre.x * newScale,
+      y: -centre.y * newScale - this.viewfinderDimension / 2,
     };
 
     return {
