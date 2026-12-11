@@ -14,7 +14,7 @@ importers:
     devDependencies:
       '@ianvs/prettier-plugin-sort-imports':
         specifier: ^4.7.1
-        version: 4.7.1(prettier@3.9.9)(supports-color@10.2.2)
+        version: 4.7.1(prettier@3.10.2)(supports-color@10.2.2)
       '@tsdown/css':
         specifier: ^0.23.1
         version: 0.23.1(sass-embedded@1.105.1)(sass@1.105.1)(tsdown@0.23.0)
@@ -24,9 +24,9 @@ importers:
       live-server:
         specifier: ^1.2.2
         version: 1.2.2(supports-color@10.2.2)
-      sass-embedded:
-        specifier: ^1.105.1
-        version: 1.105.1
+      prettier:
+        specifier: ^3.10.2
+        version: 3.10.2
       tsdown:
         specifier: ^0.23.0
         version: 0.23.0(@tsdown/css@0.23.1)(typescript@7.0.2)
@@ -1400,8 +1400,8 @@ packages:
       yaml:
         optional: true
 
-  prettier@3.9.9:
-    resolution: {integrity: sha512-Z/CJHIkdujO/OtN7nXUii0Rf3VT5SRuhjBA82Xvu2XhBUgX3nhP67T0LHceBdQLex7OOFGTox+Q5Yg8Jk2Qivg==}
+  prettier@3.10.2:
+    resolution: {integrity: sha512-VQGIFOC0JNYLvfT57+Tre9wvgpc1Njx0JcnTDwRD6IFQGPTfPMghvi2A7gSwa/I0emKTK4KpBIN4mWYHyCDNDQ==}
     engines: {node: '>=14'}
     hasBin: true
 
@@ -1935,15 +1935,16 @@ snapshots:
       '@babel/helper-string-parser': 7.29.7
       '@babel/helper-validator-identifier': 7.29.7
 
-  '@bufbuild/protobuf@2.16.0': {}
+  '@bufbuild/protobuf@2.16.0':
+    optional: true
 
-  '@ianvs/prettier-plugin-sort-imports@4.7.1(prettier@3.9.9)(supports-color@10.2.2)':
+  '@ianvs/prettier-plugin-sort-imports@4.7.1(prettier@3.10.2)(supports-color@10.2.2)':
     dependencies:
       '@babel/generator': 7.29.8
       '@babel/parser': 7.29.9
       '@babel/traverse': 7.29.8(supports-color@10.2.2)
       '@babel/types': 7.29.8
-      prettier: 3.9.9
+      prettier: 3.10.2
       semver: 7.8.5
     transitivePeerDependencies:
       - supports-color
@@ -2408,7 +2409,8 @@ snapshots:
       map-visit: 1.0.0
       object-visit: 1.0.1
 
-  colorjs.io@0.7.1: {}
+  colorjs.io@0.7.1:
+    optional: true
 
   colors@1.4.0: {}
 
@@ -2613,7 +2615,8 @@ snapshots:
 
   graceful-fs@4.2.11: {}
 
-  has-flag@4.0.0: {}
+  has-flag@4.0.0:
+    optional: true
 
   has-value@0.3.1:
     dependencies:
@@ -2665,7 +2668,8 @@ snapshots:
 
   http-parser-js@0.5.10: {}
 
-  immutable@5.1.9: {}
+  immutable@5.1.9:
+    optional: true
 
   import-without-cache@0.4.1: {}
 
@@ -2976,7 +2980,7 @@ snapshots:
     dependencies:
       lilconfig: 3.1.3
 
-  prettier@3.9.9: {}
+  prettier@3.10.2: {}
 
   process-nextick-args@2.0.1: {}
 
@@ -3178,6 +3182,7 @@ snapshots:
       sass-embedded-unknown-all: 1.105.1
       sass-embedded-win32-arm64: 1.105.1
       sass-embedded-win32-x64: 1.105.1
+    optional: true
 
   sass@1.105.1:
     dependencies:
@@ -3307,12 +3312,15 @@ snapshots:
   supports-color@8.1.1:
     dependencies:
       has-flag: 4.0.0
+    optional: true
 
   sync-child-process@1.0.2:
     dependencies:
       sync-message-port: 1.2.0
+    optional: true
 
-  sync-message-port@1.2.0: {}
+  sync-message-port@1.2.0:
+    optional: true
 
   through@2.3.8: {}
 
@@ -3429,7 +3437,8 @@ snapshots:
 
   uuid@3.4.0: {}
 
-  varint@6.0.0: {}
+  varint@6.0.0:
+    optional: true
 
   vary@1.1.2: {}
 
