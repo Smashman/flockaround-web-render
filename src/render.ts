@@ -70,7 +70,10 @@ const getConfigAndImages = async (renderElement: HTMLDivElement) => {
   return { config, headSheetElement, bodySheetElement };
 };
 
-export const renderBird = async (renderElement: HTMLDivElement) => {
+export const renderBird = async (
+  renderElement: HTMLDivElement,
+  index: number,
+) => {
   const { config, headSheetElement, bodySheetElement } =
     await getConfigAndImages(renderElement);
 
@@ -140,7 +143,7 @@ export const renderBird = async (renderElement: HTMLDivElement) => {
     );
   }
 
-  const controlsDiv = createControls(bird);
+  const controlsDiv = createControls(bird, index);
 
   renderElement.append(controlsDiv);
   renderElement.style = `width: ${canvasDimension}px`;

@@ -4,10 +4,10 @@ import { renderBird } from "./render";
 (() => {
   const elementsToRender = document.getElementsByClassName("bird-web-render");
 
-  Array.from(elementsToRender).forEach(async (element) => {
+  Array.from(elementsToRender).forEach(async (element, index) => {
     if (element instanceof HTMLDivElement) {
       try {
-        await renderBird(element);
+        await renderBird(element, index);
       } catch (e) {
         if (e instanceof RenderError) {
           logError(e.message);

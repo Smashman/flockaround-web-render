@@ -1,10 +1,12 @@
 import type { Bird, BirdPose, Direction } from "./bird";
 import { capitaliseFirstLetter } from "./utils";
 
-export const createControls = (bird: Bird) => {
+export const createControls = (bird: Bird, index: number) => {
+  const idPrefix = `bird-web-render-${index}`;
+
   const shinyCheckbox = document.createElement("input");
   shinyCheckbox.type = "checkbox";
-  shinyCheckbox.id = "shiny";
+  shinyCheckbox.id = `${idPrefix}-shiny`;
 
   shinyCheckbox.onchange = (e) => {
     if (e.target && e.target instanceof HTMLInputElement) {
@@ -13,7 +15,7 @@ export const createControls = (bird: Bird) => {
   };
 
   const poseDropdown = document.createElement("select");
-  poseDropdown.id = "pose";
+  poseDropdown.id = `${idPrefix}-pose`;
   bird.poseOptions.forEach((poseName) => {
     const option = document.createElement("option");
     option.textContent =
@@ -32,7 +34,7 @@ export const createControls = (bird: Bird) => {
   };
 
   const directionDropdown = document.createElement("select");
-  directionDropdown.id = "direction";
+  directionDropdown.id = `${idPrefix}-direction`;
   ["left", "right"].forEach((direction) => {
     const option = document.createElement("option");
     option.textContent = capitaliseFirstLetter(direction);
