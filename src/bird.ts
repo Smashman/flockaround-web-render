@@ -8,15 +8,18 @@ import {
   Shader,
   Texture,
 } from "pixi.js";
+import * as v from "valibot";
+import {
+  flyingPoseNameId,
+  trunkPerchPointId,
+  type WebRenderBirdConfig,
+  type WebRenderOneDimensionalOffsets,
+  type WebRenderTwoDimensionalOffsets,
+} from "./configSchema";
 import defaultFragment from "./shader/default.frag";
 import vertex from "./shader/default.vert";
 import shinyFragment from "./shader/shiny.frag";
-import type {
-  BirdConfig,
-  BirdDimensionXY,
-  OneDimensionalBirdConfigDimensionOffsets,
-  TwoDimensionalBirdConfigDimensionOffsets,
-} from "./types";
+import type { BirdDimensionXY } from "./types";
 
 const birdPoseNames = [
   "front",
@@ -30,17 +33,11 @@ export type BirdPose = (typeof birdPoseNames)[number];
 
 type MovingPoseLabel = "Flying" | "Running" | "Swimming";
 
-// The game's default special_pose_name (guidebook.pose.flying).
-const flyingPoseNameId = 4000828578;
-
 const movingPoseLabels: Record<number, MovingPoseLabel> = {
   [flyingPoseNameId]: "Flying", // guidebook.pose.flying
   4172507664: "Running", // guidebook.pose.running
   3961394830: "Swimming", // guidebook.pose.swimming
 };
-
-// Birds that can perch on trunks peck (PerchPointType_Trunk's animation is PeckWood).
-const trunkPerchPointId = 2512811099;
 
 /**
  * The game's sideways (pecking) pose tilts the body 45° so it stands upright on
@@ -71,7 +68,6 @@ interface Offsets<Dimension extends Position | number = Position> {
   head: Dimension;
   foot: Dimension;
   centre: Dimension;
-  size: number;
 }
 
 type OneDimensionalOffsets = Offsets<number>;
@@ -81,7 +77,7 @@ type Position = { x: number; y: number };
 export type Direction = "left" | "right";
 
 interface BirdConstructorParams {
-  config: BirdConfig;
+  config: WebRenderBirdConfig;
   headSheetElement: HTMLImageElement;
   bodySheetElement: HTMLImageElement;
   viewfinderDimension: number;
@@ -151,7 +147,7 @@ export class Bird {
 
   readonly container: Container;
 
-  readonly config: BirdConfig;
+  readonly config: WebRenderBirdConfig;
   readonly viewfinderDimension: number;
 
   private readonly headTextures: Textures<HeadFrame>;
@@ -191,15 +187,14 @@ export class Bird {
     this.viewfinderDimension = viewfinderDimension;
 
     this.movingPoseLabel =
-      movingPoseLabels[config.special_pose_name?.id ?? flyingPoseNameId] ??
+      movingPoseLabels[config.special_pose_name.id] ??
       defaultValues.movingPoseLabel;
 
-    this.movementAnimationSpeed = config.flap_animation_speed || 10;
-    this.hasSoaringPose = config.has_soaring_pose || false;
-    this.hasPeckingPose =
-      config.supported_perch_points_weights?.some(
-        ({ perch_point }) => perch_point === trunkPerchPointId,
-      ) ?? false;
+    this.movementAnimationSpeed = config.flap_animation_speed;
+    this.hasSoaringPose = config.has_soaring_pose;
+    this.hasPeckingPose = config.supported_perch_points_weights.some(
+      ({ perch_point }) => perch_point === trunkPerchPointId,
+    );
 
     if (this.hasSoaringPose) {
       this.headFrameCount = 4;
@@ -622,13 +617,12 @@ export class Bird {
   }
 
   static oneDimensionalConfigOffsetsToLocal(
-    configOffsets: OneDimensionalBirdConfigDimensionOffsets,
+    configOffsets: WebRenderOneDimensionalOffsets,
   ): OneDimensionalOffsets {
     return {
       head: configOffsets.head_offset * 100,
       foot: configOffsets.foot_offset * 100,
       centre: configOffsets.center_offset * 100,
-      size: configOffsets.size_offset,
     };
   }
   static configPositionToLocal(position: BirdDimensionXY): Position {
@@ -638,13 +632,12 @@ export class Bird {
     };
   }
   static twoDimensionalConfigOffsetsToLocal(
-    configOffsets: TwoDimensionalBirdConfigDimensionOffsets,
+    configOffsets: WebRenderTwoDimensionalOffsets,
   ): TwoDimensionalOffsets {
     return {
       head: Bird.configPositionToLocal(configOffsets.head_offset),
       foot: Bird.configPositionToLocal(configOffsets.foot_offset),
       centre: Bird.configPositionToLocal(configOffsets.center_offset),
-      size: configOffsets.size_offset,
     };
   }
 }

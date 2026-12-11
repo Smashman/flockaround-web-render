@@ -1,9 +1,10 @@
 import { Application, Container, Graphics } from "pixi.js";
+import * as v from "valibot";
 import { Bird } from "./bird";
+import { webRenderBirdConfigSchema } from "./configSchema";
 import { DEBUG_MODE } from "./constants";
 import { createControls } from "./controls";
 import { RenderError, withRenderError } from "./log";
-import type { BirdConfig } from "./types";
 import "./style.css";
 
 const canvasDimension = 300;
@@ -31,10 +32,17 @@ const getConfigAndImages = async (renderElement: HTMLDivElement) => {
   if (!configText) {
     throw new RenderError("Config text not available. Exiting");
   }
-  const config = withRenderError(
-    () => JSON.parse(configText) as BirdConfig,
+  const configJson: unknown = withRenderError(
+    () => JSON.parse(configText),
     "Config is not valid JSON. Exiting",
   );
+  const configResult = v.safeParse(webRenderBirdConfigSchema, configJson);
+  if (!configResult.success) {
+    throw new RenderError(
+      `Config is invalid. Exiting\n${v.summarize(configResult.issues)}`,
+    );
+  }
+  const config = configResult.output;
 
   const headSheetElement = renderElement.querySelector(".head-spritesheet");
   if (!headSheetElement || !(headSheetElement instanceof HTMLImageElement)) {
@@ -89,7 +97,7 @@ export const renderBird = async (
         bodySheetElement,
         viewfinderDimension,
       }),
-    "Config is missing required fields. Exiting",
+    "Unknown bird error occurred. Exiting",
   );
 
   const app = await initialisePixiApp(renderElement);

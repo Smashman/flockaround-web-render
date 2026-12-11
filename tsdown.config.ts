@@ -4,7 +4,7 @@ export default defineConfig({
   entry: ["./src/main.ts"],
   platform: "browser",
   deps: {
-    alwaysBundle: "pixi.js",
+    alwaysBundle: ["pixi.js", "valibot"],
     onlyBundle: false,
   },
   format: "iife",
