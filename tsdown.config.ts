@@ -3,6 +3,7 @@ import { defineConfig } from "tsdown";
 export default defineConfig({
   entry: ["./src/main.ts"],
   platform: "browser",
+  target: "es2017",
   deps: {
     alwaysBundle: ["pixi.js", "valibot"],
     onlyBundle: false,
@@ -14,5 +15,8 @@ export default defineConfig({
   loader: {
     ".vert": "text",
     ".frag": "text",
+  },
+  css: {
+    fileName: "main.css",
   },
 });

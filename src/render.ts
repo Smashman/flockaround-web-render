@@ -5,7 +5,7 @@ import { webRenderBirdConfigSchema } from "./configSchema";
 import { DEBUG_MODE } from "./constants";
 import { createControls } from "./controls";
 import { RenderError, withRenderError } from "./log";
-import "./style.css";
+import "./main.css";
 
 const canvasDimension = 300;
 // In-game camera viewfinder = 45%
