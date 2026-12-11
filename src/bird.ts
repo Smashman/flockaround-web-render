@@ -30,11 +30,23 @@ export type BirdPose = (typeof birdPoseNames)[number];
 
 type MovingPoseLabel = "Flying" | "Running" | "Swimming";
 
+// The game's default special_pose_name (guidebook.pose.flying).
+const flyingPoseNameId = 4000828578;
+
 const movingPoseLabels: Record<number, MovingPoseLabel> = {
-  4000828578: "Flying", // guidebook.pose.flying
+  [flyingPoseNameId]: "Flying", // guidebook.pose.flying
   4172507664: "Running", // guidebook.pose.running
   3961394830: "Swimming", // guidebook.pose.swimming
 };
+
+// Birds that can perch on trunks peck (PerchPointType_Trunk's animation is PeckWood).
+const trunkPerchPointId = 2512811099;
+
+/**
+ * The game's sideways (pecking) pose tilts the body 45° so it stands upright on
+ * the trunk, and tilts the head back so it stays level (BirdDirection.CalculatePose).
+ */
+const sidewaysBodyTilt = Math.PI / 4;
 
 type Textures<Keys extends string> = {
   [K in Keys]: Texture;
@@ -105,6 +117,7 @@ export class Bird {
 
   private position: Position = defaultPosition;
   private scale: number = 1;
+  private bodyTilt: number = 0;
 
   private _direction: Direction = "left";
 
@@ -178,11 +191,15 @@ export class Bird {
     this.viewfinderDimension = viewfinderDimension;
 
     this.movingPoseLabel =
-      movingPoseLabels[config.special_pose_name.id] ??
+      movingPoseLabels[config.special_pose_name?.id ?? flyingPoseNameId] ??
       defaultValues.movingPoseLabel;
 
     this.movementAnimationSpeed = config.flap_animation_speed || 10;
     this.hasSoaringPose = config.has_soaring_pose || false;
+    this.hasPeckingPose =
+      config.supported_perch_points_weights?.some(
+        ({ perch_point }) => perch_point === trunkPerchPointId,
+      ) ?? false;
 
     if (this.hasSoaringPose) {
       this.headFrameCount = 4;
@@ -333,6 +350,12 @@ export class Bird {
     );
   }
 
+  private setTilt(tilt: number) {
+    this.bodyTilt = tilt;
+    this.container.rotation = this.directionalValue(this.bodyTilt);
+    this.headMesh.rotation = -this.bodyTilt;
+  }
+
   private createGeometry(
     frameWidth: number,
     frameHeight: number,
@@ -431,7 +454,10 @@ export class Bird {
     };
   }
 
-  private calculateTwoDimensionScalePosition(offsets: TwoDimensionalOffsets) {
+  private calculateTwoDimensionScalePosition(
+    offsets: TwoDimensionalOffsets,
+    tilt = 0,
+  ) {
     const oppositeLength = this.headOffset.y + offsets.head.y - offsets.foot.y;
     // The game mirrors the foot's X offset relative to the head's, so adding foot.x
     const adjacentLength = this.headOffset.x + offsets.head.x + offsets.foot.x;
@@ -452,9 +478,15 @@ export class Bird {
       y: midPointOfHypotenuse.y + offsets.centre.y,
     };
 
+    // The locators tilt with the body, so the frame centre does too.
+    const rotatedCentre = {
+      x: centre.x * Math.cos(tilt) - centre.y * Math.sin(tilt),
+      y: centre.x * Math.sin(tilt) + centre.y * Math.cos(tilt),
+    };
+
     const newPosition = {
-      x: -centre.x * newScale,
-      y: -centre.y * newScale - this.viewfinderDimension / 2,
+      x: -rotatedCentre.x * newScale,
+      y: -rotatedCentre.y * newScale - this.viewfinderDimension / 2,
     };
 
     return {
@@ -523,8 +555,11 @@ export class Bird {
       this.setHeadFrame("side");
       this.setBodyFrame("side");
 
+      this.setTilt(sidewaysBodyTilt);
+
       const { scale, position } = this.calculateTwoDimensionScalePosition(
         this.peckingOffsets,
+        sidewaysBodyTilt,
       );
 
       this.setScale(scale);
@@ -534,12 +569,13 @@ export class Bird {
 
   setPose(pose: BirdPose) {
     this._pose = pose;
-    if (pose === "side" || pose === "moving") {
+    if (pose === "side" || pose === "moving" || pose === "pecking") {
       this.headMesh.x = this.headOffset.x;
     } else {
       this.headMesh.x = 0;
     }
 
+    this.setTilt(0);
     this.poseSetters[pose]();
   }
 
@@ -555,6 +591,7 @@ export class Bird {
 
   setDirection(direction: Direction) {
     this._direction = direction;
+    this.setTilt(this.bodyTilt);
     this.setScale(this.scale);
     this.setPosition(this.position);
   }
