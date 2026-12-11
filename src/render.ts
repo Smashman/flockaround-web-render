@@ -54,7 +54,7 @@ const getConfigAndImages = async (renderElement: HTMLDivElement) => {
       (element) =>
         new Promise<void>((resolve, reject) => {
           if (element.complete) {
-            if (element.width && element.height) {
+            if (element.naturalWidth && element.naturalHeight) {
               resolve();
             } else {
               reject(imageLoadError);

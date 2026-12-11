@@ -89,6 +89,13 @@ const defaultValues: {
 
 const defaultPosition: Position = { x: 0, y: 0 };
 
+// Shared by every Shader; each Shader supplies its own texture and uniforms.
+const defaultGlProgram = GlProgram.from({
+  vertex,
+  fragment: defaultFragment,
+});
+const shinyGlProgram = GlProgram.from({ vertex, fragment: shinyFragment });
+
 export class Bird {
   private _pose: BirdPose = defaultValues.pose;
 
@@ -346,19 +353,13 @@ export class Bird {
   private createShaders(frameTexture: Texture) {
     return {
       default: new Shader({
-        glProgram: new GlProgram({
-          fragment: defaultFragment,
-          vertex: vertex,
-        }),
+        glProgram: defaultGlProgram,
         resources: {
           uTexture: frameTexture.source,
         },
       }),
       shiny: new Shader({
-        glProgram: new GlProgram({
-          fragment: shinyFragment,
-          vertex: vertex,
-        }),
+        glProgram: shinyGlProgram,
         resources: {
           uTexture: frameTexture.source,
           timeUniforms: {
