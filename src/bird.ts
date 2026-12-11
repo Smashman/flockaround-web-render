@@ -30,6 +30,12 @@ export type BirdPose = (typeof birdPoseNames)[number];
 
 type MovingPoseLabel = "Flying" | "Running" | "Swimming";
 
+const movingPoseLabels: Record<number, MovingPoseLabel> = {
+  4000828578: "Flying", // guidebook.pose.flying
+  4172507664: "Running", // guidebook.pose.running
+  3961394830: "Swimming", // guidebook.pose.swimming
+};
+
 type Textures<Keys extends string> = {
   [K in Keys]: Texture;
 };
@@ -164,9 +170,9 @@ export class Bird {
     this.config = config;
     this.viewfinderDimension = viewfinderDimension;
 
-    // if (config.movingPoseLabel) {
-    //   this.movingPoseLabel = config.movingPoseLabel;
-    // }
+    this.movingPoseLabel =
+      movingPoseLabels[config.special_pose_name.id] ??
+      defaultValues.movingPoseLabel;
 
     this.movementAnimationSpeed = config.flap_animation_speed || 10;
     this.hasSoaringPose = config.has_soaring_pose || false;
