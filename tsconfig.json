@@ -4,7 +4,9 @@
     "module": "preserve",
     "noEmit": true,
     "verbatimModuleSyntax": true,
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    "allowImportingTsExtensions": true,
+    "types": ["node"]
   },
-  "include": ["src", "tsdown.config.ts"]
+  "include": ["src", "scripts", "tsdown.config.ts"]
 }

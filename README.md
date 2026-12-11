@@ -1,6 +1,6 @@
 # `flockaround-web-render`
 
-WIP project that uses Pixi.js to render [Flock Around](https://store.steampowered.com/app/3618030/Flock_Around/) sprites according to the configs used in the game.
+Project that uses Pixi.js to render [Flock Around](https://store.steampowered.com/app/3618030/Flock_Around/) sprites according to the configs used in the game.
 
 ## Development
 
@@ -16,6 +16,23 @@ WIP project that uses Pixi.js to render [Flock Around](https://store.steampowere
 3. Copy the relevant head and body spritesheets from the Flock Around game files into `img`. See the config for the path to the correct files. Place the files in the directory directly. Do not create any subdirectories.
 4. Update `.head` and `.body` `src` attributes to match in `index.html`.
 5. `pnpm dev`
+
+## Generating the bird data
+
+```sh
+pnpm extract-config-data <assets folder> [output file]
+```
+
+The assets folder is the extracted game files, containing `VERSION.json` and a `Config` folder. The output defaults to `data/config-data.lua`, which isn't committed.
+
+The script:
+
+1. Reads every `Config/BirdSpecies_*.json` and validates it against the web render's config schema. It skips invalid configs and lists them.
+2. Keys each bird by its full English name from `Config/Locale_English.json`, with the gender symbol written out, e.g. `Snowy Owl ♂` becomes `Male Snowy Owl`.
+3. Removes everything the web render doesn't use, and any values that match the schema defaults, then checks that the cut-down config still renders the same.
+4. Writes the result as a Lua table, with the extraction date and game version in its header comment.
+
+The script runs on Node directly, so it needs a Node version with TypeScript type stripping (22.18 or later).
 
 ## License
 

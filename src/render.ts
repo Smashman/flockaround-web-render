@@ -44,12 +44,17 @@ const getConfigAndImages = async (renderElement: HTMLDivElement) => {
   }
   const config = configResult.output;
 
-  const headSheetElement = renderElement.querySelector(".head-spritesheet");
+  // MediaWiki's [[File:]] puts the class on either the img or its wrapper, depending on version.
+  const headSheetElement = renderElement.querySelector(
+    "img.head-spritesheet, .head-spritesheet img",
+  );
   if (!headSheetElement || !(headSheetElement instanceof HTMLImageElement)) {
     throw new RenderError("Head spritesheet not available. Exiting");
   }
 
-  const bodySheetElement = renderElement.querySelector(".body-spritesheet");
+  const bodySheetElement = renderElement.querySelector(
+    "img.body-spritesheet, .body-spritesheet img",
+  );
   if (!bodySheetElement || !(bodySheetElement instanceof HTMLImageElement)) {
     throw new RenderError("Body spritesheet not available. Exiting");
   }
