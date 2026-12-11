@@ -52,7 +52,7 @@ export const createControls = (bird: Bird) => {
   [
     { label: "Pose", input: poseDropdown },
     { label: "Bird direction", input: directionDropdown },
-    { label: "Shiny preview", input: shinyCheckbox },
+    { label: "Apply shiny material", input: shinyCheckbox },
   ].forEach((control) => {
     const row = document.createElement("div");
     row.className = "control-row";
