@@ -2,20 +2,23 @@
 <html>
   <head>
     <link rel="stylesheet" type="text/css" href="dist/style.css" />
+    <link
+      rel="stylesheet"
+      type="text/css"
+      href="./node_modules/@wikimedia/codex/dist/codex.style.css"
+    />
+    <!-- Match the wiki skin's sans-serif body font -->
+    <style>
+      body {
+        font-family: sans-serif;
+      }
+    </style>
   </head>
   <body>
     <div class="bird-web-render">
-      <img
-        class="head-spritesheet"
-        src="img/{HEADFILE}.png"
-        style="display: none"
-      />
-      <img
-        class="body-spritesheet"
-        src="img/{BODYFILE}.png"
-        style="display: none"
-      />
-      <pre class="config" style="display: none"></pre>
+      <img class="head-spritesheet" src="img/{HEAD}.png" />
+      <img class="body-spritesheet" src="img/{BODY}.png" />
+      <pre class="config"></pre>
     </div>
     <script src="dist/main.js"></script>
   </body>

@@ -1,77 +1,238 @@
-import type { Bird, BirdPose, Direction } from "./bird";
+import type { Bird, Direction } from "./bird";
 import { capitaliseFirstLetter } from "./utils";
+
+const createElement = <Tag extends keyof HTMLElementTagNameMap>(
+  tag: Tag,
+  className: string,
+  ...children: (Node | string)[]
+) => {
+  const element = document.createElement(tag);
+  element.className = className;
+  element.append(...children);
+  return element;
+};
+
+/** A group of Codex CSS-only radios in a Codex field. */
+const createRadioGroup = <Value extends string>({
+  name,
+  legend,
+  options,
+  selected,
+  onChange,
+}: {
+  name: string;
+  legend: string;
+  options: { value: Value; label: string }[];
+  selected: Value;
+  onChange: (value: Value) => void;
+}) => {
+  const radios = options.map(({ value, label }) => {
+    const id = `${name}-${value}`;
+
+    const input = createElement("input", "cdx-radio__input");
+    input.type = "radio";
+    input.id = id;
+    input.name = name;
+    input.value = value;
+    input.checked = value === selected;
+    input.onchange = () => {
+      if (input.checked) {
+        onChange(value);
+      }
+    };
+
+    const labelElement = createElement(
+      "label",
+      "cdx-label__label",
+      createElement("span", "cdx-label__label__text", label),
+    );
+    labelElement.htmlFor = id;
+
+    return createElement(
+      "div",
+      "cdx-radio cdx-radio--inline",
+      createElement(
+        "div",
+        "cdx-radio__wrapper",
+        input,
+        createElement("span", "cdx-radio__icon"),
+        createElement("div", "cdx-radio__label cdx-label", labelElement),
+      ),
+    );
+  });
+
+  return createElement(
+    "fieldset",
+    "cdx-field",
+    createElement(
+      "legend",
+      "cdx-label",
+      createElement("span", "cdx-label__label__text", legend),
+    ),
+    ...radios,
+  );
+};
+
+/** A Codex CSS-only toggle switch. */
+const createToggleSwitch = ({
+  id,
+  label,
+  description,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  description: string;
+  onChange: (checked: boolean) => void;
+}) => {
+  const input = createElement("input", "cdx-toggle-switch__input");
+  input.type = "checkbox";
+  input.role = "switch";
+  input.id = id;
+  input.onchange = () => onChange(input.checked);
+
+  const labelElement = createElement(
+    "label",
+    "cdx-label__label",
+    createElement("span", "cdx-label__label__text", label),
+  );
+  labelElement.htmlFor = id;
+
+  return createElement(
+    "span",
+    "cdx-toggle-switch",
+    input,
+    createElement(
+      "span",
+      "cdx-toggle-switch__switch",
+      createElement("span", "cdx-toggle-switch__switch__grip"),
+    ),
+    createElement(
+      "div",
+      "cdx-toggle-switch__label cdx-label",
+      labelElement,
+      createElement("span", "cdx-label__description", description),
+    ),
+  );
+};
+
+/** A labelled Codex CSS-only toggle button group where one button is pressed at a time. */
+const createToggleButtonGroup = <Value extends string>({
+  id,
+  label,
+  options,
+  selected,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  options: { value: Value; label: string }[];
+  selected: Value;
+  onChange: (value: Value) => void;
+}) => {
+  const buttons = options.map(({ value, label }) => {
+    const button = createElement(
+      "button",
+      "cdx-toggle-button cdx-toggle-button--framed",
+      label,
+    );
+    button.type = "button";
+    button.value = value;
+    return button;
+  });
+
+  const setPressed = (pressedValue: Value) => {
+    buttons.forEach((button) => {
+      const isPressed = button.value === pressedValue;
+      button.classList.toggle("cdx-toggle-button--toggled-on", isPressed);
+      button.ariaPressed = String(isPressed);
+    });
+  };
+  setPressed(selected);
+
+  buttons.forEach((button, index) => {
+    button.onclick = () => {
+      const { value } = options[index];
+      setPressed(value);
+      onChange(value);
+    };
+  });
+
+  const labelId = `${id}-label`;
+  const labelElement = createElement(
+    "div",
+    "cdx-label",
+    createElement("span", "cdx-label__label__text", label),
+  );
+  labelElement.id = labelId;
+
+  const group = createElement("div", "cdx-toggle-button-group", ...buttons);
+  group.role = "group";
+  group.setAttribute("aria-labelledby", labelId);
+
+  return createElement("div", "cdx-field", labelElement, group);
+};
+
+/** A Codex CSS-only accordion */
+const createAccordion = (title: string, ...content: Node[]) => {
+  const accordion = createElement(
+    "details",
+    "cdx-accordion",
+    createElement(
+      "summary",
+      "",
+      createElement(
+        "h3",
+        "cdx-accordion__header",
+        createElement("span", "cdx-accordion__header__title", title),
+      ),
+    ),
+    createElement("div", "cdx-accordion__content", ...content),
+  );
+  return accordion;
+};
 
 export const createControls = (bird: Bird, index: number) => {
   const idPrefix = `bird-web-render-${index}`;
 
-  const shinyCheckbox = document.createElement("input");
-  shinyCheckbox.type = "checkbox";
-  shinyCheckbox.id = `${idPrefix}-shiny`;
-
-  shinyCheckbox.onchange = (e) => {
-    if (e.target && e.target instanceof HTMLInputElement) {
-      bird.setShiny(e.target.checked);
-    }
-  };
-
-  const poseDropdown = document.createElement("select");
-  poseDropdown.id = `${idPrefix}-pose`;
-  bird.poseOptions.forEach((poseName) => {
-    const option = document.createElement("option");
-    option.textContent =
-      poseName === "moving"
-        ? bird.movingPoseLabel
-        : capitaliseFirstLetter(poseName);
-    option.value = poseName;
-    poseDropdown.append(option);
+  const poseGroup = createRadioGroup({
+    name: `${idPrefix}-pose`,
+    legend: "Pose",
+    options: bird.poseOptions.map((poseName) => ({
+      value: poseName,
+      label:
+        poseName === "moving"
+          ? bird.movingPoseLabel
+          : capitaliseFirstLetter(poseName),
+    })),
+    selected: bird.pose,
+    onChange: (pose) => bird.setPose(pose),
   });
 
-  poseDropdown.value = bird.pose;
-  poseDropdown.onchange = (e) => {
-    if (e.target && e.target instanceof HTMLSelectElement && e.target.value) {
-      bird.setPose(e.target.value as BirdPose);
-    }
-  };
-
-  const directionDropdown = document.createElement("select");
-  directionDropdown.id = `${idPrefix}-direction`;
-  ["left", "right"].forEach((direction) => {
-    const option = document.createElement("option");
-    option.textContent = capitaliseFirstLetter(direction);
-    option.value = direction;
-    directionDropdown.append(option);
+  const directions: Direction[] = ["left", "right"];
+  const directionGroup = createToggleButtonGroup({
+    id: `${idPrefix}-direction`,
+    label: "Bird direction",
+    options: directions.map((direction) => ({
+      value: direction,
+      label: capitaliseFirstLetter(direction),
+    })),
+    selected: bird.direction,
+    onChange: (direction) => bird.setDirection(direction),
   });
 
-  directionDropdown.value = bird.direction;
-  directionDropdown.onchange = (e) => {
-    if (e.target && e.target instanceof HTMLSelectElement && e.target.value) {
-      bird.setDirection(e.target.value as Direction);
-    }
-  };
-
-  const controlsDiv = document.createElement("div");
-
-  [
-    { label: "Pose", input: poseDropdown },
-    { label: "Bird direction", input: directionDropdown },
-    { label: "Apply shiny material", input: shinyCheckbox },
-  ].forEach((control) => {
-    const row = document.createElement("div");
-    row.className = "control-row";
-    const labelCell = document.createElement("div");
-    const inputCell = document.createElement("div");
-
-    row.append(labelCell, inputCell);
-
-    const label = document.createElement("label");
-    label.textContent = control.label;
-    label.htmlFor = control.input.id;
-    labelCell.append(label);
-
-    inputCell.append(control.input);
-
-    controlsDiv.append(row);
+  const shinySwitch = createToggleSwitch({
+    id: `${idPrefix}-shiny`,
+    label: "Shiny bird!",
+    description:
+      "Renders the bird with its shiny material. Black or white areas do not change when shiny.",
+    onChange: (checked) => bird.setShiny(checked),
   });
 
-  return controlsDiv;
+  return createAccordion(
+    "Controls",
+    poseGroup,
+    directionGroup,
+    createElement("div", "cdx-field", shinySwitch),
+  );
 };
