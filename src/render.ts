@@ -2,7 +2,7 @@ import { Application, Container, Graphics } from "pixi.js";
 import { Bird } from "./bird";
 import { DEBUG_MODE } from "./constants";
 import { createControls } from "./controls";
-import { RenderError } from "./log";
+import { RenderError, withRenderError } from "./log";
 import type { BirdConfig } from "./types";
 import "./style.css";
 
@@ -31,7 +31,10 @@ const getConfigAndImages = async (renderElement: HTMLDivElement) => {
   if (!configText) {
     throw new RenderError("Config text not available. Exiting");
   }
-  const config = JSON.parse(configText) as BirdConfig;
+  const config = withRenderError(
+    () => JSON.parse(configText) as BirdConfig,
+    "Config is not valid JSON. Exiting",
+  );
 
   const headSheetElement = renderElement.querySelector(".head-spritesheet");
   if (!headSheetElement || !(headSheetElement instanceof HTMLImageElement)) {
@@ -77,6 +80,18 @@ export const renderBird = async (
   const { config, headSheetElement, bodySheetElement } =
     await getConfigAndImages(renderElement);
 
+  // Build the bird before the app so a bad config fails before a canvas is added to the page. Pixi only uploads textures/shaders on first render.
+  const bird = withRenderError(
+    () =>
+      new Bird({
+        config,
+        headSheetElement,
+        bodySheetElement,
+        viewfinderDimension,
+      }),
+    "Config is missing required fields. Exiting",
+  );
+
   const app = await initialisePixiApp(renderElement);
 
   const mainContainer = new Container();
@@ -86,13 +101,6 @@ export const renderBird = async (
   mainContainer.position.y = canvasDimension / 2 + viewfinderDimension / 2;
 
   app.stage.addChild(mainContainer);
-
-  const bird = new Bird({
-    config,
-    headSheetElement,
-    bodySheetElement,
-    viewfinderDimension,
-  });
 
   mainContainer.addChild(bird.container);
 

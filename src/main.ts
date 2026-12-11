@@ -10,7 +10,7 @@ import { renderBird } from "./render";
         await renderBird(element, index);
       } catch (e) {
         if (e instanceof RenderError) {
-          logError(e.message);
+          logError(e.message, ...(e.cause ? [e.cause] : []));
           return;
         }
         logError(e);
