@@ -18,7 +18,7 @@ const wideControlsWidthRem = 22;
 /** The gap between canvas and controls, plus the box's padding and border. */
 const wideLayoutSpacing = 50;
 
-const initialisePixiApp = async (renderElement: HTMLDivElement) => {
+const initialisePixiApp = async (layoutElement: HTMLDivElement) => {
   const app = new Application();
   await app.init({
     backgroundAlpha: 0,
@@ -28,7 +28,7 @@ const initialisePixiApp = async (renderElement: HTMLDivElement) => {
     preference: "webgl",
   });
 
-  renderElement.append(app.canvas);
+  layoutElement.append(app.canvas);
 
   return app;
 };
@@ -111,7 +111,12 @@ export const renderBird = async (
     "Unknown bird error occurred. Exiting",
   );
 
-  const app = await initialisePixiApp(renderElement);
+  // Holds the canvas and controls, so the render element itself can measure the space available.
+  const layoutElement = document.createElement("div");
+  layoutElement.className = "bird-web-render__layout";
+  renderElement.append(layoutElement);
+
+  const app = await initialisePixiApp(layoutElement);
 
   const mainContainer = new Container();
   mainContainer.position.x = canvasDimension / 2;
@@ -170,7 +175,7 @@ export const renderBird = async (
 
   const controls = createControls(bird, app, index);
 
-  renderElement.append(controls);
+  layoutElement.append(controls);
   renderElement.classList.add("success");
 
   renderElement.style.setProperty(
@@ -183,7 +188,6 @@ export const renderBird = async (
   const wideLayoutMinWidth =
     canvasDimension + wideControlsWidthRem * rootFontSize + wideLayoutSpacing;
 
-  // Watches the parent, as the render's own width depends on which layout it's in.
   const layoutObserver = new ResizeObserver(([entry]) => {
     const wide = entry.contentRect.width >= wideLayoutMinWidth;
     if (wide === renderElement.classList.contains("wide")) {
@@ -194,7 +198,7 @@ export const renderBird = async (
       controls.open = true;
     }
   });
-  layoutObserver.observe(renderElement.parentElement ?? document.body);
+  layoutObserver.observe(renderElement);
 
   app.ticker.add((ticker) => {
     bird.updateTime(ticker.deltaMS);

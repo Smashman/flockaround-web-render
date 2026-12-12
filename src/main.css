@@ -1,11 +1,6 @@
 .bird-web-render {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 1em;
-  box-sizing: border-box;
-  width: fit-content;
-  max-width: 100%;
+  /* A new block formatting context fills only the space beside floats, such as infoboxes, which is what the layout observer measures. */
+  display: flow-root;
   min-width: 200px; /* Lets canvas resize down to 200px on smaller screens */
 
   .head-spritesheet,
@@ -14,7 +9,17 @@
     display: none;
   }
 
-  &.success {
+  .bird-web-render__layout {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1em;
+    box-sizing: border-box;
+    width: fit-content;
+    max-width: 100%;
+  }
+
+  &.success .bird-web-render__layout {
     padding: 1em;
     border: 1px solid var(--wiki-content-border-color, black);
   }
@@ -60,7 +65,9 @@
   }
 
   &.wide {
-    flex-direction: row;
+    .bird-web-render__layout {
+      flex-direction: row;
+    }
 
     .cdx-accordion {
       flex: 0 0 var(--wide-controls-width);
