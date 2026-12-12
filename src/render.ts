@@ -2,21 +2,22 @@ import { Application, Container, Graphics } from "pixi.js";
 import * as v from "valibot";
 import { Bird } from "./bird";
 import { webRenderBirdConfigSchema } from "./configSchema";
-import { DEBUG_MODE } from "./constants";
+import {
+  canvasDimension,
+  DEBUG_MODE,
+  transparentClearColour,
+} from "./constants";
 import { createControls } from "./controls";
 import { RenderError, withRenderError } from "./log";
 import "./main.css";
-
-const canvasDimension = 300;
-// In-game camera viewfinder = 45%
-// const viewfinderDimension = canvasDimension * 0.45;
 
 const viewfinderDimension = canvasDimension * 0.85;
 
 const initialisePixiApp = async (renderElement: HTMLDivElement) => {
   const app = new Application();
   await app.init({
-    backgroundColor: "#348096",
+    backgroundAlpha: 0,
+    backgroundColor: transparentClearColour,
     width: canvasDimension,
     height: canvasDimension,
     preference: "webgl",
@@ -162,10 +163,10 @@ export const renderBird = async (
     );
   }
 
-  const controlsDiv = createControls(bird, index);
+  const controlsDiv = createControls(bird, app, index);
 
   renderElement.append(controlsDiv);
-  renderElement.style.width = `${canvasDimension}px`;
+  renderElement.style.maxWidth = `${canvasDimension}px`;
   renderElement.classList.add("success");
 
   app.ticker.add((ticker) => {

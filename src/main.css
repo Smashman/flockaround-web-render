@@ -1,4 +1,8 @@
 .bird-web-render {
+  display: flex;
+  flex-direction: column;
+  min-width: 200px; /* Lets canvas resize down to 200px on smaller screens */
+
   .head-spritesheet,
   .body-spritesheet,
   .config {
@@ -8,5 +12,9 @@
   &.success {
     padding: 1em;
     border: 1px solid var(--wiki-content-border-color, black);
+  }
+
+  canvas {
+    outline: 1px solid var(--wiki-content-border-color, black);
   }
 }

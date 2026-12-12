@@ -1,4 +1,6 @@
+import type { Application } from "pixi.js";
 import type { Bird, Direction } from "./bird";
+import { backgroundColour, transparentClearColour } from "./constants";
 import { capitaliseFirstLetter } from "./utils";
 
 const createElement = <Tag extends keyof HTMLElementTagNameMap>(
@@ -82,7 +84,7 @@ const createToggleSwitch = ({
 }: {
   id: string;
   label: string;
-  description: string;
+  description?: string;
   onChange: (checked: boolean) => void;
 }) => {
   const input = createElement("input", "cdx-toggle-switch__input");
@@ -111,7 +113,9 @@ const createToggleSwitch = ({
       "div",
       "cdx-toggle-switch__label cdx-label",
       labelElement,
-      createElement("span", "cdx-label__description", description),
+      ...(description
+        ? [createElement("span", "cdx-label__description", description)]
+        : []),
     ),
   );
 };
@@ -192,7 +196,7 @@ const createAccordion = (title: string, ...content: Node[]) => {
   return accordion;
 };
 
-export const createControls = (bird: Bird, index: number) => {
+export const createControls = (bird: Bird, app: Application, index: number) => {
   const idPrefix = `bird-web-render-${index}`;
 
   const poseGroup = createRadioGroup({
@@ -224,9 +228,20 @@ export const createControls = (bird: Bird, index: number) => {
   const shinySwitch = createToggleSwitch({
     id: `${idPrefix}-shiny`,
     label: "Shiny bird!",
-    description:
-      "Renders the bird with its shiny material. Black or white areas do not change when shiny.",
+    description: "Renders the bird with its shiny material.",
     onChange: (checked) => bird.setShiny(checked),
+  });
+
+  const backgroundSwitch = createToggleSwitch({
+    id: `${idPrefix}-background`,
+    label: "Show background",
+    description: "Enable if the bird's colours blend into the background",
+    onChange: (checked) => {
+      app.renderer.background.color = checked
+        ? backgroundColour
+        : transparentClearColour;
+      app.renderer.background.alpha = checked ? 1 : 0;
+    },
   });
 
   return createAccordion(
@@ -234,5 +249,6 @@ export const createControls = (bird: Bird, index: number) => {
     poseGroup,
     directionGroup,
     createElement("div", "cdx-field", shinySwitch),
+    createElement("div", "cdx-field", backgroundSwitch),
   );
 };

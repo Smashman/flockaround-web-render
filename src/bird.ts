@@ -89,7 +89,7 @@ const defaultValues: {
   bodyFrame: BodyFrame;
   movingPoseLabel: MovingPoseLabel;
 } = {
-  pose: "side",
+  pose: "moving",
   headFrame: "side",
   bodyFrame: "side",
   movingPoseLabel: "Flying",
