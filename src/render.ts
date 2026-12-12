@@ -13,6 +13,11 @@ import "./main.css";
 
 const viewfinderDimension = canvasDimension * 0.85;
 
+/** Width the controls need beside the canvas to be no taller than it. */
+const wideControlsWidthRem = 22;
+/** The gap between canvas and controls, plus the box's padding and border. */
+const wideLayoutSpacing = 50;
+
 const initialisePixiApp = async (renderElement: HTMLDivElement) => {
   const app = new Application();
   await app.init({
@@ -163,11 +168,33 @@ export const renderBird = async (
     );
   }
 
-  const controlsDiv = createControls(bird, app, index);
+  const controls = createControls(bird, app, index);
 
-  renderElement.append(controlsDiv);
-  renderElement.style.maxWidth = `${canvasDimension}px`;
+  renderElement.append(controls);
   renderElement.classList.add("success");
+
+  renderElement.style.setProperty(
+    "--wide-controls-width",
+    `${wideControlsWidthRem}rem`,
+  );
+  const rootFontSize = parseFloat(
+    getComputedStyle(document.documentElement).fontSize,
+  );
+  const wideLayoutMinWidth =
+    canvasDimension + wideControlsWidthRem * rootFontSize + wideLayoutSpacing;
+
+  // Watches the parent, as the render's own width depends on which layout it's in.
+  const layoutObserver = new ResizeObserver(([entry]) => {
+    const wide = entry.contentRect.width >= wideLayoutMinWidth;
+    if (wide === renderElement.classList.contains("wide")) {
+      return;
+    }
+    renderElement.classList.toggle("wide", wide);
+    if (wide) {
+      controls.open = true;
+    }
+  });
+  layoutObserver.observe(renderElement.parentElement ?? document.body);
 
   app.ticker.add((ticker) => {
     bird.updateTime(ticker.deltaMS);

@@ -1,6 +1,11 @@
 .bird-web-render {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
+  gap: 1em;
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: 100%;
   min-width: 200px; /* Lets canvas resize down to 200px on smaller screens */
 
   .head-spritesheet,
@@ -15,6 +20,55 @@
   }
 
   canvas {
+    min-width: 0;
+    max-width: 100%;
+    height: auto;
     outline: 1px solid var(--wiki-content-border-color, black);
+  }
+
+  .cdx-accordion {
+    align-self: stretch;
+    /* Keeps the controls from making the box wider than the canvas. */
+    contain: inline-size;
+  }
+
+  .cdx-toggle-switch .cdx-label__description {
+    font-size: 0.875rem;
+    line-height: 1.375rem;
+    cursor: pointer;
+  }
+
+  /* Matches Codex's switch hover styles, which only apply when hovering the input or its label. */
+  .cdx-toggle-switch:has(.cdx-label__description:hover) {
+    .cdx-toggle-switch__input:enabled ~ .cdx-toggle-switch__switch {
+      background-color: var(
+        --background-color-interactive-subtle--hover,
+        #eaecf0
+      );
+      border-color: var(--border-color-interactive--hover, #27292d);
+
+      .cdx-toggle-switch__switch__grip {
+        background-color: var(--background-color-base, #fff);
+        border-color: var(--border-color-interactive--hover, #27292d);
+      }
+    }
+
+    .cdx-toggle-switch__input:enabled:checked ~ .cdx-toggle-switch__switch {
+      background-color: var(--background-color-progressive--hover, #3056a9);
+      border-color: var(--border-color-transparent, transparent);
+    }
+  }
+
+  &.wide {
+    flex-direction: row;
+
+    .cdx-accordion {
+      flex: 0 0 var(--wide-controls-width);
+      contain: none;
+
+      summary {
+        display: none;
+      }
+    }
   }
 }

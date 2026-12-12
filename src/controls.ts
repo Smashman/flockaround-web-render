@@ -100,9 +100,19 @@ const createToggleSwitch = ({
   );
   labelElement.htmlFor = id;
 
+  const descriptionElement = description
+    ? createElement("span", "cdx-label__description", description)
+    : undefined;
+  if (descriptionElement) {
+    descriptionElement.id = `${id}-description`;
+    input.setAttribute("aria-describedby", descriptionElement.id);
+    // Not a label, so it doesn't become part of the switch's accessible name.
+    descriptionElement.onclick = () => input.click();
+  }
+
   return createElement(
     "span",
-    "cdx-toggle-switch",
+    "cdx-toggle-switch cdx-toggle-switch--align-switch",
     input,
     createElement(
       "span",
@@ -113,9 +123,7 @@ const createToggleSwitch = ({
       "div",
       "cdx-toggle-switch__label cdx-label",
       labelElement,
-      ...(description
-        ? [createElement("span", "cdx-label__description", description)]
-        : []),
+      ...(descriptionElement ? [descriptionElement] : []),
     ),
   );
 };
