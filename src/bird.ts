@@ -147,7 +147,7 @@ export class Bird {
   readonly headFrameCount: number = 3;
   readonly bodyFrameCount: number = 5;
 
-  /** Positioned and scaled to frame the bird. Holds the sparkles, which don't mirror or tilt, around the bird itself. */
+  /** Positioned and scaled to frame the bird. Holds the sparkles, which don't mirror or tilt, behind the bird itself. */
   readonly container: Container;
   /** Mirrored and tilted with the bird. */
   private readonly birdContainer: Container;
@@ -293,11 +293,7 @@ export class Bird {
     this.bodyMesh.y = this.bodyOffset;
 
     this.birdContainer.addChild(this.headMesh, this.bodyMesh);
-    this.container.addChild(
-      this.sparkles.behind,
-      this.birdContainer,
-      this.sparkles.front,
-    );
+    this.container.addChild(this.sparkles.container, this.birdContainer);
 
     this.setPose(defaultValues.pose);
   }

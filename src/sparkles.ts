@@ -85,10 +85,9 @@ interface Particle {
   spawnTimer: number;
 }
 
-/** The game's shiny sparkles, drawn in two layers so particles behind the bird are hidden by it. */
+/** The game's shiny sparkles. They're always drawn behind the bird, as the game gives the bird's sprites a higher render priority (BirdVisuals.cs). */
 export class ShinySparkles {
-  readonly behind = new Container();
-  readonly front = new Container();
+  readonly container = new Container();
 
   private readonly particles: Particle[];
   private readonly textureSize: number;
@@ -103,7 +102,7 @@ export class ShinySparkles {
       sprite.anchor.set(0.5);
       sprite.blendMode = "add";
       sprite.visible = false;
-      this.behind.addChild(sprite);
+      this.container.addChild(sprite);
       return {
         sprite,
         position: [0, 0, 0],
@@ -174,10 +173,5 @@ export class ShinySparkles {
     particle.velocity = randomDirection().map((value) => value * speed);
     particle.size = randomBetween(settings.scaleMin, settings.scaleMax);
     particle.age = 0;
-
-    // Positive z is towards the camera, so in front of the flat bird.
-    (particle.position[2] > 0 ? this.front : this.behind).addChild(
-      particle.sprite,
-    );
   }
 }
