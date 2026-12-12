@@ -65,11 +65,18 @@ const getConfigAndImages = async (renderElement: HTMLDivElement) => {
     throw new RenderError("Body spritesheet not available. Exiting");
   }
 
+  const sparkleImage = renderElement.querySelector(
+    "img.sparkle-particle, .sparkle-particle img",
+  );
+  if (!sparkleImage || !(sparkleImage instanceof HTMLImageElement)) {
+    throw new RenderError("Sparkle image not available. Exiting");
+  }
+
   const imageLoadError = new RenderError("Image failed to load. Exiting");
 
   // Ensure images are loaded
   await Promise.all(
-    [headSheetElement, bodySheetElement].map(
+    [headSheetElement, bodySheetElement, sparkleImage].map(
       (element) =>
         new Promise<void>((resolve, reject) => {
           if (element.complete) {
@@ -89,14 +96,14 @@ const getConfigAndImages = async (renderElement: HTMLDivElement) => {
     ),
   );
 
-  return { config, headSheetElement, bodySheetElement };
+  return { config, headSheetElement, bodySheetElement, sparkleImage };
 };
 
 export const renderBird = async (
   renderElement: HTMLDivElement,
   index: number,
 ) => {
-  const { config, headSheetElement, bodySheetElement } =
+  const { config, headSheetElement, bodySheetElement, sparkleImage } =
     await getConfigAndImages(renderElement);
 
   // Build the bird before the app so a bad config fails before a canvas is added to the page. Pixi only uploads textures/shaders on first render.
@@ -106,6 +113,7 @@ export const renderBird = async (
         config,
         headSheetElement,
         bodySheetElement,
+        sparkleImage,
         viewfinderDimension,
       }),
     "Unknown bird error occurred. Exiting",

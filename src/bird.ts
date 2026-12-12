@@ -19,6 +19,7 @@ import {
 import defaultFragment from "./shader/default.frag";
 import vertex from "./shader/default.vert";
 import shinyFragment from "./shader/shiny.frag";
+import { ShinySparkles } from "./sparkles";
 import type { BirdDimensionXY } from "./types";
 
 const birdPoseNames = [
@@ -80,6 +81,7 @@ interface BirdConstructorParams {
   config: WebRenderBirdConfig;
   headSheetElement: HTMLImageElement;
   bodySheetElement: HTMLImageElement;
+  sparkleImage: HTMLImageElement;
   viewfinderDimension: number;
 }
 
@@ -145,7 +147,11 @@ export class Bird {
   readonly headFrameCount: number = 3;
   readonly bodyFrameCount: number = 5;
 
+  /** Positioned and scaled to frame the bird. Holds the sparkles, which don't mirror or tilt, around the bird itself. */
   readonly container: Container;
+  /** Mirrored and tilted with the bird. */
+  private readonly birdContainer: Container;
+  private readonly sparkles: ShinySparkles;
 
   readonly config: WebRenderBirdConfig;
   readonly viewfinderDimension: number;
@@ -181,6 +187,7 @@ export class Bird {
     config,
     headSheetElement,
     bodySheetElement,
+    sparkleImage,
     viewfinderDimension,
   }: BirdConstructorParams) {
     this.config = config;
@@ -224,6 +231,8 @@ export class Bird {
     );
 
     this.container = new Container();
+    this.birdContainer = new Container();
+    this.sparkles = new ShinySparkles(sparkleImage);
 
     const {
       textures: headTextures,
@@ -283,7 +292,12 @@ export class Bird {
 
     this.bodyMesh.y = this.bodyOffset;
 
-    this.container.addChild(this.headMesh, this.bodyMesh);
+    this.birdContainer.addChild(this.headMesh, this.bodyMesh);
+    this.container.addChild(
+      this.sparkles.behind,
+      this.birdContainer,
+      this.sparkles.front,
+    );
 
     this.setPose(defaultValues.pose);
   }
@@ -331,7 +345,8 @@ export class Bird {
 
   private setScale(scale: number) {
     this.scale = scale;
-    this.container.scale.set(this.directionalValue(this.scale), this.scale);
+    this.container.scale.set(this.scale);
+    this.birdContainer.scale.x = this.directionalValue(1);
   }
 
   private setPosition(position: Partial<Position>) {
@@ -347,7 +362,7 @@ export class Bird {
 
   private setTilt(tilt: number) {
     this.bodyTilt = tilt;
-    this.container.rotation = this.directionalValue(this.bodyTilt);
+    this.birdContainer.rotation = this.directionalValue(this.bodyTilt);
     this.headMesh.rotation = -this.bodyTilt;
   }
 
@@ -582,6 +597,7 @@ export class Bird {
       this.headMesh.shader = this.headShaders.default;
       this.bodyMesh.shader = this.bodyShaders.default;
     }
+    this.sparkles.emitting = shiny;
   }
 
   setDirection(direction: Direction) {
@@ -601,6 +617,8 @@ export class Bird {
     const bodyTime = this.bodyShaders.shiny.resources.timeUniforms.uniforms;
     headTime.uTime = (headTime.uTime + timeDelta) % shinyTimeWrap;
     bodyTime.uTime = (bodyTime.uTime + timeDelta) % shinyTimeWrap;
+
+    this.sparkles.update(timeDelta);
 
     this.movementTimer += deltaMS * this.movementAnimationSpeed;
 

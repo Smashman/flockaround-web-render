@@ -5,6 +5,7 @@
 
   .head-spritesheet,
   .body-spritesheet,
+  .sparkle-particle,
   .config {
     display: none;
   }
