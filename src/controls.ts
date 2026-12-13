@@ -1,5 +1,5 @@
 import type { Application } from "pixi.js";
-import type { Bird, Direction } from "./bird";
+import type { Bird, BirdDirection, HeadDirection } from "./bird";
 import { backgroundColour, transparentClearColour } from "./constants";
 import { capitaliseFirstLetter } from "./utils";
 
@@ -139,7 +139,7 @@ const createToggleButtonGroup = <Value extends string>({
   id: string;
   label: string;
   options: { value: Value; label: string }[];
-  selected: Value;
+  selected: Value | undefined;
   onChange: (value: Value) => void;
 }) => {
   const buttons = options.map(({ value, label }) => {
@@ -153,7 +153,7 @@ const createToggleButtonGroup = <Value extends string>({
     return button;
   });
 
-  const setPressed = (pressedValue: Value) => {
+  const setPressed = (pressedValue: Value | undefined) => {
     buttons.forEach((button) => {
       const isPressed = button.value === pressedValue;
       button.classList.toggle("cdx-toggle-button--toggled-on", isPressed);
@@ -182,7 +182,11 @@ const createToggleButtonGroup = <Value extends string>({
   group.role = "group";
   group.setAttribute("aria-labelledby", labelId);
 
-  return createElement("div", "cdx-field", labelElement, group);
+  return {
+    field: createElement("div", "cdx-field", labelElement, group),
+    buttons,
+    setPressed,
+  };
 };
 
 /** A Codex CSS-only accordion */
@@ -218,20 +222,50 @@ export const createControls = (bird: Bird, app: Application, index: number) => {
           : capitaliseFirstLetter(poseName),
     })),
     selected: bird.pose,
-    onChange: (pose) => bird.setPose(pose),
+    onChange: (pose) => {
+      bird.setPose(pose);
+      updatePoseDependentControls();
+    },
   });
 
-  const directions: Direction[] = ["left", "right"];
-  const directionGroup = createToggleButtonGroup({
-    id: `${idPrefix}-direction`,
+  const birdDirections: BirdDirection[] = ["left", "right"];
+  const birdDirectionGroup = createToggleButtonGroup({
+    id: `${idPrefix}-bird-direction`,
     label: "Bird direction",
-    options: directions.map((direction) => ({
-      value: direction,
-      label: capitaliseFirstLetter(direction),
+    options: birdDirections.map((birdDirection) => ({
+      value: birdDirection,
+      label: capitaliseFirstLetter(birdDirection),
     })),
-    selected: bird.direction,
-    onChange: (direction) => bird.setDirection(direction),
+    selected: bird.birdDirection,
+    onChange: (birdDirection) => {
+      bird.setBirdDirection(birdDirection);
+      updatePoseDependentControls();
+    },
   });
+
+  const headDirections: HeadDirection[] = ["left", "towards", "right", "away"];
+  const headDirectionGroup = createToggleButtonGroup({
+    id: `${idPrefix}-head-direction`,
+    label: "Head direction",
+    options: headDirections.map((headDirection) => ({
+      value: headDirection,
+      label: capitaliseFirstLetter(headDirection),
+    })),
+    selected: bird.headDirection,
+    onChange: (headDirection) => bird.setHeadDirection(headDirection),
+  });
+
+  /** Shows the head the pose or bird direction picked, and disables directions the pose doesn't allow. */
+  const updatePoseDependentControls = () => {
+    birdDirectionGroup.buttons.forEach((button) => {
+      button.disabled = !bird.canChangeDirection;
+    });
+    headDirectionGroup.setPressed(bird.headDirection);
+    headDirectionGroup.buttons.forEach((button, index) => {
+      button.disabled = !bird.canFaceHead(headDirections[index]);
+    });
+  };
+  updatePoseDependentControls();
 
   const shinySwitch = createToggleSwitch({
     id: `${idPrefix}-shiny`,
@@ -255,7 +289,8 @@ export const createControls = (bird: Bird, app: Application, index: number) => {
   return createAccordion(
     "Controls",
     poseGroup,
-    directionGroup,
+    birdDirectionGroup.field,
+    headDirectionGroup.field,
     createElement("div", "cdx-field", shinySwitch),
     createElement("div", "cdx-field", backgroundSwitch),
   );

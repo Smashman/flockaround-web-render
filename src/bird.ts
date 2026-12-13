@@ -42,7 +42,7 @@ const movingPoseLabels: Record<number, MovingPoseLabel> = {
 
 /**
  * The game's sideways (pecking) pose tilts the body 45° so it stands upright on
- * the trunk, and tilts the head back so it stays level (BirdDirection.CalculatePose).
+ * the trunk, and tilts the head back so it stays level (game's BirdDirection.CalculatePose).
  */
 const sidewaysBodyTilt = Math.PI / 4;
 
@@ -75,7 +75,9 @@ type OneDimensionalOffsets = Offsets<number>;
 type TwoDimensionalOffsets = Offsets<Position>;
 
 type Position = { x: number; y: number };
-export type Direction = "left" | "right";
+export type BirdDirection = "left" | "right";
+/** Where the head faces as the reader sees it. */
+export type HeadDirection = "left" | "towards" | "right" | "away";
 
 interface BirdConstructorParams {
   config: WebRenderBirdConfig;
@@ -117,10 +119,58 @@ export class Bird {
   private scale: number = 1;
   private bodyTilt: number = 0;
 
-  private _direction: Direction = "left";
+  private _birdDirection: BirdDirection = "left";
 
-  get direction() {
-    return this._direction;
+  get birdDirection() {
+    return this._birdDirection;
+  }
+
+  /** Undefined when the pose's head has no matching direction, as when soaring. */
+  private _headDirection: HeadDirection | undefined;
+
+  get headDirection() {
+    return this._headDirection;
+  }
+
+  /** Like the game, only side-on bodies are mirrored; front, back and soaring bodies never are (BirdVisuals.SetPose). */
+  get canChangeDirection() {
+    return (
+      this.pose === "side" || this.pose === "moving" || this.pose === "pecking"
+    );
+  }
+
+  private get isMirrored() {
+    return this.canChangeDirection && this.birdDirection === "right";
+  }
+
+  /** Like the game, flying birds face where they're going and soaring birds only show the above head. */
+  get canTurnHead() {
+    return this.pose !== "moving" && this.pose !== "soar";
+  }
+
+  /**
+   * The heads the game's one-way turn can reach: up to 90° (BirdDirection.FromRandom), or 180° when pecking (BirdActionPeck).
+   * A side-on body near the edge of its 41.4° pose band reaches the opposite side, so both side poses allow left and right.
+   */
+  private get reachableHeadDirections(): HeadDirection[] {
+    switch (this.pose) {
+      case "front":
+        return ["towards", "left"];
+      case "back":
+        return ["away", "right"];
+      case "side":
+      case "pecking":
+        return this.birdDirection === "left"
+          ? ["left", "away", "right"]
+          : ["right", "towards", "left"];
+      default:
+        return [];
+    }
+  }
+
+  /** Whether the head can be turned to face this way in the current pose. */
+  canFaceHead(headDirection: HeadDirection) {
+    return this.reachableHeadDirections.includes(headDirection);
   }
 
   private headFrame: HeadFrame = defaultValues.headFrame;
@@ -333,7 +383,7 @@ export class Bird {
   }
 
   private directionalValue(value: number) {
-    if (this.direction === "right") {
+    if (this.isMirrored) {
       return value * -1;
     }
     return value;
@@ -431,7 +481,8 @@ export class Bird {
   }
 
   private setHeadFrame(frame: HeadFrame) {
-    if (frame === "away") {
+    // Like the game, the head goes behind when either the head or the body faces away.
+    if (frame === "away" || this.pose === "back") {
       this.setHeadBehind();
     } else {
       this.setBodyBehind();
@@ -575,6 +626,26 @@ export class Bird {
 
   setPose(pose: BirdPose) {
     this._pose = pose;
+    this._headDirection = this.poseHeadDirection();
+    this.applyPose();
+  }
+
+  /** The way the pose's own head faces, which a pose change resets to. */
+  private poseHeadDirection(): HeadDirection | undefined {
+    switch (this.pose) {
+      case "front":
+        return "towards";
+      case "back":
+        return "away";
+      case "soar":
+        return undefined;
+      default:
+        return this.birdDirection;
+    }
+  }
+
+  private applyPose() {
+    const pose = this.pose;
     if (pose === "side" || pose === "moving" || pose === "pecking") {
       this.headMesh.x = this.headOffset.x;
     } else {
@@ -583,6 +654,7 @@ export class Bird {
 
     this.setTilt(0);
     this.poseSetters[pose]();
+    this.applyHeadDirection();
   }
 
   setShiny(shiny = true) {
@@ -596,11 +668,54 @@ export class Bird {
     this.sparkles.emitting = shiny;
   }
 
-  setDirection(direction: Direction) {
-    this._direction = direction;
+  setBirdDirection(birdDirection: BirdDirection) {
+    if (birdDirection !== this._birdDirection) {
+      // Keeps the head's turn from the body, as the game's one-way turn reaches mirrored heads in the other direction.
+      if (this.headDirection === "left") {
+        this._headDirection = "right";
+      } else if (this.headDirection === "right") {
+        this._headDirection = "left";
+      } else if (this.headDirection === "away") {
+        this._headDirection = "towards";
+      } else if (this.headDirection === "towards") {
+        this._headDirection = "away";
+      }
+    }
+    this._birdDirection = birdDirection;
+    // Facing the other way changes which heads the game can reach.
+    if (this.headDirection && !this.canFaceHead(this.headDirection)) {
+      this._headDirection = this.poseHeadDirection();
+    }
     this.setTilt(this.bodyTilt);
     this.setScale(this.scale);
     this.setPosition(this.position);
+    this.applyHeadDirection();
+  }
+
+  setHeadDirection(headDirection: HeadDirection) {
+    this._headDirection = headDirection;
+    this.applyPose();
+  }
+
+  /** Swaps the head frame without moving the head, which the game places by body direction alone (BirdVisuals.SetPose). */
+  private applyHeadDirection() {
+    this.headMesh.scale.x = 1;
+    if (!this.headDirection || !this.canTurnHead) {
+      return;
+    }
+
+    if (this.headDirection === "towards") {
+      this.setHeadFrame("towards");
+    } else if (this.headDirection === "away") {
+      this.setHeadFrame("away");
+    } else {
+      this.setHeadFrame("side");
+      // The side head faces left, inside a container mirrored when the bird faces right.
+      const facesRight = this.headDirection === "right";
+      if (facesRight !== this.isMirrored) {
+        this.headMesh.scale.x = -1;
+      }
+    }
   }
 
   updateTime(deltaMS: number) {
