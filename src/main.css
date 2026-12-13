@@ -22,7 +22,6 @@
 
   &.success .bird-web-render__layout {
     padding: 1em;
-    border: 1px solid var(--wiki-content-border-color, black);
   }
 
   canvas {
@@ -71,7 +70,6 @@
     }
 
     .cdx-accordion {
-      flex: 0 0 var(--wide-controls-width);
       contain: none;
 
       summary {

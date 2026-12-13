@@ -13,10 +13,22 @@ import "./main.css";
 
 const viewfinderDimension = canvasDimension * 0.85;
 
-/** Width the controls need beside the canvas to be no taller than it. */
-const wideControlsWidthRem = 22;
 /** The gap between canvas and controls, plus the box's padding and border. */
 const wideLayoutSpacing = 50;
+
+/** Lays the controls out open beside the canvas, synchronously so nothing is painted, to measure their natural width. */
+const measureWideControlsWidth = (
+  renderElement: HTMLElement,
+  controls: HTMLDetailsElement,
+) => {
+  const wasOpen = controls.open;
+  renderElement.classList.add("wide");
+  controls.open = true;
+  const width = controls.getBoundingClientRect().width;
+  renderElement.classList.remove("wide");
+  controls.open = wasOpen;
+  return width;
+};
 
 const initialisePixiApp = async (layoutElement: HTMLDivElement) => {
   const app = new Application();
@@ -186,15 +198,10 @@ export const renderBird = async (
   layoutElement.append(controls);
   renderElement.classList.add("success");
 
-  renderElement.style.setProperty(
-    "--wide-controls-width",
-    `${wideControlsWidthRem}rem`,
-  );
-  const rootFontSize = parseFloat(
-    getComputedStyle(document.documentElement).fontSize,
-  );
   const wideLayoutMinWidth =
-    canvasDimension + wideControlsWidthRem * rootFontSize + wideLayoutSpacing;
+    canvasDimension +
+    measureWideControlsWidth(renderElement, controls) +
+    wideLayoutSpacing;
 
   const layoutObserver = new ResizeObserver(([entry]) => {
     const wide = entry.contentRect.width >= wideLayoutMinWidth;
