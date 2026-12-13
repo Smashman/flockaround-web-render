@@ -16,6 +16,7 @@ import {
   type WebRenderOneDimensionalOffsets,
   type WebRenderTwoDimensionalOffsets,
 } from "./configSchema";
+import { canvasDimension } from "./constants";
 import defaultFragment from "./shader/default.frag";
 import vertex from "./shader/default.vert";
 import shinyFragment from "./shader/shiny.frag";
@@ -64,6 +65,80 @@ const bodyFrameNames = [
 type BodyFrame = (typeof bodyFrameNames)[number];
 
 type Shaders = { default: Shader; shiny: Shader };
+
+/** Space kept between the canvas edge and a bird shrunk to fit inside it. */
+const shrunkCanvasPadding = 10;
+
+const rotate = ({ x, y }: Position, angle: number): Position => ({
+  x: x * Math.cos(angle) - y * Math.sin(angle),
+  y: x * Math.sin(angle) + y * Math.cos(angle),
+});
+
+/** A frame's visible pixels, relative to its centre. */
+type Bounds = { left: number; top: number; right: number; bottom: number };
+
+/** Each frame's visible pixels, or the whole frame for any the browser won't let be read. */
+const measureVisibleBounds = (
+  image: HTMLImageElement,
+  frameCount: number,
+  frameWidth: number,
+  frameHeight: number,
+): Bounds[] => {
+  const wholeFrame: Bounds = {
+    left: -frameWidth / 2,
+    top: -frameHeight / 2,
+    right: frameWidth / 2,
+    bottom: frameHeight / 2,
+  };
+  const width = frameWidth * frameCount;
+
+  let alpha: Uint8ClampedArray;
+  try {
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = frameHeight;
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+    if (!context) {
+      return Array.from({ length: frameCount }, () => wholeFrame);
+    }
+    context.drawImage(image, 0, 0);
+    alpha = context.getImageData(0, 0, width, frameHeight).data;
+  } catch {
+    // A cross-origin image without CORS headers can't be read.
+    return Array.from({ length: frameCount }, () => wholeFrame);
+  }
+
+  const found = Array.from({ length: frameCount }, () => ({
+    left: Infinity,
+    top: Infinity,
+    right: -Infinity,
+    bottom: -Infinity,
+  }));
+  for (let y = 0; y < frameHeight; y++) {
+    for (let x = 0; x < width; x++) {
+      if (alpha[(y * width + x) * 4 + 3] === 0) {
+        continue;
+      }
+      const frame = found[Math.floor(x / frameWidth)];
+      const frameX = x % frameWidth;
+      frame.left = Math.min(frame.left, frameX);
+      frame.right = Math.max(frame.right, frameX + 1);
+      frame.top = Math.min(frame.top, y);
+      frame.bottom = Math.max(frame.bottom, y + 1);
+    }
+  }
+
+  return found.map((frame) =>
+    frame.left === Infinity
+      ? wholeFrame
+      : {
+          left: frame.left - frameWidth / 2,
+          top: frame.top - frameHeight / 2,
+          right: frame.right - frameWidth / 2,
+          bottom: frame.bottom - frameHeight / 2,
+        },
+  );
+};
 
 interface Offsets<Dimension extends Position | number = Position> {
   head: Dimension;
@@ -209,6 +284,9 @@ export class Bird {
   private readonly headTextures: Textures<HeadFrame>;
   private readonly bodyTextures: Textures<BodyFrame>;
 
+  private readonly headVisibleBounds: Record<HeadFrame, Bounds>;
+  private readonly bodyVisibleBounds: Record<BodyFrame, Bounds>;
+
   readonly headFrameWidth: number;
   readonly headFrameHeight: number;
 
@@ -286,6 +364,7 @@ export class Bird {
 
     const {
       textures: headTextures,
+      visibleBounds: headVisibleBounds,
       width: headFrameWidth,
       height: headFrameHeight,
     } = this.createTextures(
@@ -294,11 +373,13 @@ export class Bird {
       this.headFrameCount,
     );
     this.headTextures = headTextures;
+    this.headVisibleBounds = headVisibleBounds;
     this.headFrameWidth = headFrameWidth;
     this.headFrameHeight = headFrameHeight;
 
     const {
       textures: bodyTextures,
+      visibleBounds: bodyVisibleBounds,
       width: bodyFrameWidth,
       height: bodyFrameHeight,
     } = this.createTextures(
@@ -307,6 +388,7 @@ export class Bird {
       this.bodyFrameCount,
     );
     this.bodyTextures = bodyTextures;
+    this.bodyVisibleBounds = bodyVisibleBounds;
     this.bodyFrameWidth = bodyFrameWidth;
     this.bodyFrameHeight = bodyFrameHeight;
 
@@ -348,38 +430,43 @@ export class Bird {
     this.setPose(defaultValues.pose);
   }
 
-  private createTextures(
+  private createTextures<FrameName extends HeadFrame | BodyFrame>(
     sheetElement: HTMLImageElement,
-    frameNames: typeof headFrameNames | typeof bodyFrameNames,
+    frameNames: readonly FrameName[],
     frameCount: number,
   ) {
     const sheetImage = new ImageSource({ resource: sheetElement });
     const frameWidth = Math.floor(sheetImage.width / frameCount);
     const frameHeight = sheetImage.height;
-
-    const towardsIndex = frameNames.indexOf("towards");
-
-    const textures = frameNames.reduce(
-      (accumulator, frameName, index) => {
-        // Like the game, frames missing from the sheet fall back to "towards".
-        const frameIndex = index < frameCount ? index : towardsIndex;
-        return {
-          ...accumulator,
-          [frameName]: new Texture({
-            source: sheetImage.source,
-            frame: new Rectangle(
-              frameWidth * frameIndex,
-              0,
-              frameWidth,
-              frameHeight,
-            ),
-          }),
-        };
-      },
-      {} as Textures<(typeof frameNames)[number]>,
+    const sheetVisibleBounds = measureVisibleBounds(
+      sheetElement,
+      frameCount,
+      frameWidth,
+      frameHeight,
     );
 
-    return { textures, width: frameWidth, height: frameHeight };
+    const towardsIndex = frameNames.indexOf("towards" as FrameName);
+
+    const visibleBounds = {} as Record<FrameName, Bounds>;
+    const textures = frameNames.reduce((accumulator, frameName, index) => {
+      // Like the game, frames missing from the sheet fall back to "towards".
+      const frameIndex = index < frameCount ? index : towardsIndex;
+      visibleBounds[frameName] = sheetVisibleBounds[frameIndex];
+      return {
+        ...accumulator,
+        [frameName]: new Texture({
+          source: sheetImage.source,
+          frame: new Rectangle(
+            frameWidth * frameIndex,
+            0,
+            frameWidth,
+            frameHeight,
+          ),
+        }),
+      };
+    }, {} as Textures<FrameName>);
+
+    return { textures, visibleBounds, width: frameWidth, height: frameHeight };
   }
 
   private directionalValue(value: number) {
@@ -503,7 +590,7 @@ export class Bird {
   private calculateOneDimensionScalePosition(offsets: OneDimensionalOffsets) {
     const newScale =
       1 /
-      ((this.headOffset.y * -1 + offsets.head - offsets.foot) /
+      ((this.headMesh.y * -1 + offsets.head - offsets.foot) /
         this.viewfinderDimension);
     return {
       scale: newScale,
@@ -652,9 +739,88 @@ export class Bird {
       this.headMesh.x = 0;
     }
 
+    // Like the game's Above pose, soaring moves the body to the origin and the head with it (BirdVisuals.SetPose).
+    if (pose === "soar") {
+      this.headMesh.y = this.headOffset.y - this.bodyOffset;
+      this.bodyMesh.y = 0;
+    } else {
+      this.headMesh.y = this.headOffset.y;
+      this.bodyMesh.y = this.bodyOffset;
+    }
+
     this.setTilt(0);
     this.poseSetters[pose]();
     this.applyHeadDirection();
+    this.fitToCanvas();
+  }
+
+  /**
+   * The game's framing can bring parts of the bird, such as a long bill, spread wings or a head above the frame, to or past the canvas edge.
+   * Those birds are shrunk towards the canvas centre until every visible pixel is at least the padding inside it.
+   */
+  private fitToCanvas() {
+    const position = {
+      x: this.directionalValue(this.position.x),
+      y: this.position.y,
+    };
+    // The container sits on the viewfinder's bottom edge, half a viewfinder below the canvas centre.
+    const centreY = -this.viewfinderDimension / 2;
+
+    const furthest = Math.max(
+      ...this.visibleCorners().map((corner) =>
+        Math.max(
+          Math.abs(position.x + corner.x * this.scale),
+          Math.abs(position.y + corner.y * this.scale - centreY),
+        ),
+      ),
+    );
+    const canvasHalf = canvasDimension / 2;
+    const fit =
+      furthest > canvasHalf - shrunkCanvasPadding
+        ? (canvasHalf - shrunkCanvasPadding) / furthest
+        : 1;
+
+    this.container.scale.set(this.scale * fit);
+    this.container.position.set(
+      position.x * fit,
+      centreY + (position.y - centreY) * fit,
+    );
+  }
+
+  /** The corners of the head and body's visible pixels, in the container's space. */
+  private visibleCorners(): Position[] {
+    // Both flapping frames count, so the bird doesn't change size as it flaps.
+    const bodyFrames: BodyFrame[] =
+      this.pose === "moving" ? ["move1", "move2"] : [this.bodyFrame];
+    const parts = [
+      { mesh: this.headMesh, bounds: this.headVisibleBounds[this.headFrame] },
+      ...bodyFrames.map((frame) => ({
+        mesh: this.bodyMesh,
+        bounds: this.bodyVisibleBounds[frame],
+      })),
+    ];
+    const bird = this.birdContainer;
+
+    return parts.flatMap(({ mesh, bounds }) =>
+      [
+        { x: bounds.left, y: bounds.top },
+        { x: bounds.right, y: bounds.top },
+        { x: bounds.right, y: bounds.bottom },
+        { x: bounds.left, y: bounds.bottom },
+      ].map((corner) => {
+        const inMesh = rotate(
+          { x: corner.x * mesh.scale.x, y: corner.y * mesh.scale.y },
+          mesh.rotation,
+        );
+        return rotate(
+          {
+            x: (inMesh.x + mesh.x) * bird.scale.x,
+            y: (inMesh.y + mesh.y) * bird.scale.y,
+          },
+          bird.rotation,
+        );
+      }),
+    );
   }
 
   setShiny(shiny = true) {
@@ -690,6 +856,7 @@ export class Bird {
     this.setScale(this.scale);
     this.setPosition(this.position);
     this.applyHeadDirection();
+    this.fitToCanvas();
   }
 
   setHeadDirection(headDirection: HeadDirection) {
