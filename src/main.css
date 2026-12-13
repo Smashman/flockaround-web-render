@@ -3,13 +3,6 @@
   display: flow-root;
   min-width: 200px; /* Lets canvas resize down to 200px on smaller screens */
 
-  .head-spritesheet,
-  .body-spritesheet,
-  .sparkle-particle,
-  .config {
-    display: none;
-  }
-
   .bird-web-render__layout {
     display: flex;
     flex-direction: column;

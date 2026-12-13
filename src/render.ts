@@ -77,7 +77,14 @@ const getConfigAndImages = async (renderElement: HTMLDivElement) => {
     throw new RenderError("Body spritesheet not available. Exiting");
   }
 
-  const sparkleImage = renderElement.querySelector(
+  // Shared by every bird, so the wiki outputs it once per page, outside the render elements.
+  const commonImagesElement = document.getElementById(
+    "bird-web-render-common-images",
+  );
+  if (!commonImagesElement) {
+    throw new RenderError("Common images not available. Exiting");
+  }
+  const sparkleImage = commonImagesElement.querySelector(
     "img.sparkle-particle, .sparkle-particle img",
   );
   if (!sparkleImage || !(sparkleImage instanceof HTMLImageElement)) {

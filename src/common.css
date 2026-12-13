@@ -1,0 +1,13 @@
+/* Added to MediaWiki:Common.css */
+/* Ensures that the web renderer images are hidden even if [[MediaWiki:Gadgets/birdRenderer]] fails */
+#bird-web-render-common-images {
+  display: none;
+}
+.bird-web-render {
+  .head-spritesheet,
+  .body-spritesheet,
+  .sparkle-particle,
+  .config {
+    display: none;
+  }
+}

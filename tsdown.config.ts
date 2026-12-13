@@ -19,4 +19,5 @@ export default defineConfig({
   css: {
     fileName: "main.css",
   },
+  copy: ["src/common.css"],
 });

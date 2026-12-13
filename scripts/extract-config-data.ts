@@ -32,7 +32,9 @@ const [assetsFolder, outputFile = "data/config-data.lua"] =
   process.argv.slice(2);
 
 if (!assetsFolder) {
-  console.error("Usage: pnpm extract-config-data <assets folder> [output file]");
+  console.error(
+    "Usage: pnpm extract-config-data <assets folder> [output file]",
+  );
   process.exit(1);
 }
 
