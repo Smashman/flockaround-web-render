@@ -100,6 +100,9 @@ const minimalConfig = (config: BirdConfig): MinimalConfig => {
     ...(config.flap_animation_speed !== 10 && {
       flap_animation_speed: config.flap_animation_speed,
     }),
+    ...(config.visuals_scale_factor !== 1 && {
+      visuals_scale_factor: config.visuals_scale_factor,
+    }),
   };
 };
 

@@ -366,7 +366,10 @@ export class Bird {
 
     this.container = new Container();
     this.birdContainer = new Container();
-    this.sparkles = new ShinySparkles(sparkleImage);
+    this.sparkles = new ShinySparkles(
+      sparkleImage,
+      config.visuals_scale_factor,
+    );
 
     const {
       textures: headTextures,

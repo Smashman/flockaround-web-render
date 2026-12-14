@@ -93,7 +93,9 @@ export class ShinySparkles {
   private readonly textureSize: number;
   private _emitting = false;
 
-  constructor(image: HTMLImageElement) {
+  constructor(image: HTMLImageElement, visualsScaleFactor: number) {
+    // The game scales the bird but not its sparkles, so they're smaller next to a scaled-up bird.
+    this.container.scale.set(1 / visualsScaleFactor);
     const texture = Texture.from(image);
     this.textureSize = texture.width;
 
