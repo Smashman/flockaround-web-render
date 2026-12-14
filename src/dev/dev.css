@@ -1,0 +1,11 @@
+.view-dark {
+  canvas {
+    background-color: #232833;
+  }
+}
+
+.view-light {
+  canvas {
+    background-color: #f5f1d6;
+  }
+}

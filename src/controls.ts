@@ -1,4 +1,4 @@
-import type { Application } from "pixi.js";
+import type { Application, Container } from "pixi.js";
 import type { Bird, BirdDirection, HeadDirection } from "./bird";
 import { backgroundColour, transparentClearColour } from "./constants";
 import { capitaliseFirstLetter } from "./utils";
@@ -208,7 +208,13 @@ const createAccordion = (title: string, ...content: Node[]) => {
   return accordion;
 };
 
-export const createControls = (bird: Bird, app: Application, index: number) => {
+export const createControls = (
+  bird: Bird,
+  app: Application,
+  index: number,
+  cameraOverlay: Container,
+  updateCameraOverlayTint: () => void,
+) => {
   const idPrefix = `bird-web-render-${index}`;
 
   const poseGroup = createRadioGroup({
@@ -274,6 +280,17 @@ export const createControls = (bird: Bird, app: Application, index: number) => {
     onChange: (checked) => bird.setShiny(checked),
   });
 
+  const perfectPhotoSwitch = createToggleSwitch({
+    id: `${idPrefix}-perfect-photo`,
+    label: "Three-star photo",
+    description:
+      "Frames the bird as it would be in a three-star photo, and shows the camera's viewfinder.",
+    onChange: (checked) => {
+      bird.setPerfectPhoto(checked);
+      cameraOverlay.visible = checked;
+    },
+  });
+
   const backgroundSwitch = createToggleSwitch({
     id: `${idPrefix}-background`,
     label: "Show background",
@@ -283,6 +300,7 @@ export const createControls = (bird: Bird, app: Application, index: number) => {
         ? backgroundColour
         : transparentClearColour;
       app.renderer.background.alpha = checked ? 1 : 0;
+      updateCameraOverlayTint();
     },
   });
 
@@ -292,6 +310,7 @@ export const createControls = (bird: Bird, app: Application, index: number) => {
     birdDirectionGroup.field,
     headDirectionGroup.field,
     createElement("div", "cdx-field", shinySwitch),
+    createElement("div", "cdx-field", perfectPhotoSwitch),
     createElement("div", "cdx-field", backgroundSwitch),
   );
 };

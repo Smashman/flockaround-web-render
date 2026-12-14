@@ -1,4 +1,4 @@
-import { Application, Container, Graphics } from "pixi.js";
+import { Application, Container, Graphics, Sprite, Texture } from "pixi.js";
 import * as v from "valibot";
 import { Bird } from "./bird";
 import { webRenderBirdConfigSchema } from "./configSchema";
@@ -13,22 +13,35 @@ import "./main.css";
 
 const viewfinderDimension = canvasDimension * 0.85;
 
+const root = document.documentElement;
+
+/** The game camera's overlay, which marks the middle of the photo. Its image covers the whole photo, which is the canvas here. */
+const createCameraOverlay = (
+  cameraOverlayImage: HTMLImageElement,
+  app: Application,
+) => {
+  const cameraOverlay = new Sprite(Texture.from(cameraOverlayImage));
+  cameraOverlay.setSize(canvasDimension);
+  cameraOverlay.visible = false;
+
+  /** The overlay is white, so it needs darkening to show on the light theme, unless the canvas has its own background. */
+  const updateCameraOverlayTint = () => {
+    const isOnLightTheme =
+      root.classList.contains("view-light") &&
+      app.renderer.background.alpha === 0;
+    cameraOverlay.tint = isOnLightTheme ? "black" : "white";
+  };
+  updateCameraOverlayTint();
+
+  new MutationObserver(updateCameraOverlayTint).observe(root, {
+    attributeFilter: ["class"],
+  });
+
+  return { cameraOverlay, updateCameraOverlayTint };
+};
+
 /** The gap between canvas and controls, plus the box's padding and border. */
 const wideLayoutSpacing = 50;
-
-/** Lays the controls out open beside the canvas, synchronously so nothing is painted, to measure their natural width. */
-const measureWideControlsWidth = (
-  renderElement: HTMLElement,
-  controls: HTMLDetailsElement,
-) => {
-  const wasOpen = controls.open;
-  renderElement.classList.add("wide");
-  controls.open = true;
-  const width = controls.getBoundingClientRect().width;
-  renderElement.classList.remove("wide");
-  controls.open = wasOpen;
-  return width;
-};
 
 const initialisePixiApp = async (layoutElement: HTMLDivElement) => {
   const app = new Application();
@@ -77,7 +90,7 @@ const getConfigAndImages = async (renderElement: HTMLDivElement) => {
     throw new RenderError("Body spritesheet not available. Exiting");
   }
 
-  // Shared by every bird, so the wiki outputs it once per page, outside the render elements.
+  // Shared by every bird, so the wiki outputs them once per page, outside the render elements.
   const commonImagesElement = document.getElementById(
     "bird-web-render-common-images",
   );
@@ -91,11 +104,21 @@ const getConfigAndImages = async (renderElement: HTMLDivElement) => {
     throw new RenderError("Sparkle image not available. Exiting");
   }
 
+  const cameraOverlayImage = commonImagesElement.querySelector(
+    "img.camera-overlay, .camera-overlay img",
+  );
+  if (
+    !cameraOverlayImage ||
+    !(cameraOverlayImage instanceof HTMLImageElement)
+  ) {
+    throw new RenderError("Camera overlay image not available. Exiting");
+  }
+
   const imageLoadError = new RenderError("Image failed to load. Exiting");
 
   // Ensure images are loaded
   await Promise.all(
-    [headSheetElement, bodySheetElement, sparkleImage].map(
+    [headSheetElement, bodySheetElement, sparkleImage, cameraOverlayImage].map(
       (element) =>
         new Promise<void>((resolve, reject) => {
           if (element.complete) {
@@ -115,15 +138,26 @@ const getConfigAndImages = async (renderElement: HTMLDivElement) => {
     ),
   );
 
-  return { config, headSheetElement, bodySheetElement, sparkleImage };
+  return {
+    config,
+    headSheetElement,
+    bodySheetElement,
+    sparkleImage,
+    cameraOverlayImage,
+  };
 };
 
 export const renderBird = async (
   renderElement: HTMLDivElement,
   index: number,
 ) => {
-  const { config, headSheetElement, bodySheetElement, sparkleImage } =
-    await getConfigAndImages(renderElement);
+  const {
+    config,
+    headSheetElement,
+    bodySheetElement,
+    sparkleImage,
+    cameraOverlayImage,
+  } = await getConfigAndImages(renderElement);
 
   // Build the bird before the app so a bad config fails before a canvas is added to the page. Pixi only uploads textures/shaders on first render.
   const bird = withRenderError(
@@ -147,7 +181,7 @@ export const renderBird = async (
 
   const mainContainer = new Container();
   mainContainer.position.x = canvasDimension / 2;
-  mainContainer.position.y = canvasDimension / 2 + viewfinderDimension / 2;
+  mainContainer.position.y = canvasDimension / 2;
 
   app.stage.addChild(mainContainer);
 
@@ -200,15 +234,26 @@ export const renderBird = async (
     );
   }
 
-  const controls = createControls(bird, app, index);
+  const { cameraOverlay, updateCameraOverlayTint } = createCameraOverlay(
+    cameraOverlayImage,
+    app,
+  );
+  app.stage.addChild(cameraOverlay);
+
+  const controls = createControls(
+    bird,
+    app,
+    index,
+    cameraOverlay,
+    updateCameraOverlayTint,
+  );
 
   layoutElement.append(controls);
   renderElement.classList.add("success");
 
+  const wideLayoutControlsMinWidth = 400;
   const wideLayoutMinWidth =
-    canvasDimension +
-    measureWideControlsWidth(renderElement, controls) +
-    wideLayoutSpacing;
+    canvasDimension + wideLayoutControlsMinWidth + wideLayoutSpacing;
 
   const layoutObserver = new ResizeObserver(([entry]) => {
     const wide = entry.contentRect.width >= wideLayoutMinWidth;

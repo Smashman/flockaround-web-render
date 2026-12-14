@@ -66,6 +66,9 @@ type BodyFrame = (typeof bodyFrameNames)[number];
 
 type Shaders = { default: Shader; shiny: Shader };
 
+/** The game rates a photo's size as perfect when head to foot is 45% of the frame's height (game's BirdDescription.CalculateSizeRating). */
+const perfectPhotoViewfinderRatio = 0.45;
+
 /** Space kept between the canvas edge and a bird shrunk to fit inside it. */
 const shrunkCanvasPadding = 10;
 
@@ -279,7 +282,9 @@ export class Bird {
   private readonly sparkles: ShinySparkles;
 
   readonly config: WebRenderBirdConfig;
-  readonly viewfinderDimension: number;
+  /** The height the head to foot fills, centred on the canvas. */
+  private viewfinderDimension: number;
+  private readonly defaultViewfinderDimension: number;
 
   private readonly headTextures: Textures<HeadFrame>;
   private readonly bodyTextures: Textures<BodyFrame>;
@@ -320,6 +325,7 @@ export class Bird {
   }: BirdConstructorParams) {
     this.config = config;
     this.viewfinderDimension = viewfinderDimension;
+    this.defaultViewfinderDimension = viewfinderDimension;
 
     this.movingPoseLabel =
       movingPoseLabels[config.special_pose_name.id] ??
@@ -478,7 +484,6 @@ export class Bird {
 
   private setScale(scale: number) {
     this.scale = scale;
-    this.container.scale.set(this.scale);
     this.birdContainer.scale.x = this.directionalValue(1);
   }
 
@@ -487,10 +492,6 @@ export class Bird {
       ...defaultPosition,
       ...position,
     };
-    this.container.position.set(
-      this.directionalValue(this.position.x),
-      this.position.y,
-    );
   }
 
   private setTilt(tilt: number) {
@@ -759,18 +760,17 @@ export class Bird {
    * Those birds are shrunk towards the canvas centre until every visible pixel is at least the padding inside it.
    */
   private fitToCanvas() {
+    // Poses position the bird from the viewfinder's bottom edge, half a viewfinder below the canvas centre the container sits on.
     const position = {
       x: this.directionalValue(this.position.x),
-      y: this.position.y,
+      y: this.position.y + this.viewfinderDimension / 2,
     };
-    // The container sits on the viewfinder's bottom edge, half a viewfinder below the canvas centre.
-    const centreY = -this.viewfinderDimension / 2;
 
     const furthest = Math.max(
       ...this.visibleCorners().map((corner) =>
         Math.max(
           Math.abs(position.x + corner.x * this.scale),
-          Math.abs(position.y + corner.y * this.scale - centreY),
+          Math.abs(position.y + corner.y * this.scale),
         ),
       ),
     );
@@ -781,10 +781,7 @@ export class Bird {
         : 1;
 
     this.container.scale.set(this.scale * fit);
-    this.container.position.set(
-      position.x * fit,
-      centreY + (position.y - centreY) * fit,
-    );
+    this.container.position.set(position.x * fit, position.y * fit);
   }
 
   /** The corners of the head and body's visible pixels, in the container's space. */
@@ -821,6 +818,14 @@ export class Bird {
         );
       }),
     );
+  }
+
+  /** Sizes the bird as the game rates a perfect photo, rather than filling the viewfinder. */
+  setPerfectPhoto(perfectPhoto: boolean) {
+    this.viewfinderDimension = perfectPhoto
+      ? canvasDimension * perfectPhotoViewfinderRatio
+      : this.defaultViewfinderDimension;
+    this.applyPose();
   }
 
   setShiny(shiny = true) {

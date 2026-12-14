@@ -1,8 +1,9 @@
 <!doctype html>
-<html>
+<html class="view-dark">
   <head>
     <link rel="stylesheet" type="text/css" href="dist/main.css" />
     <link rel="stylesheet" type="text/css" href="dist/common.css" />
+    <link rel="stylesheet" type="text/css" href="dist/dev/dev.css" />
     <link
       rel="stylesheet"
       type="text/css"
@@ -16,8 +17,12 @@
     </style>
   </head>
   <body>
+    <label
+      >Enable light background <input type="checkbox" id="enable-light-mode"
+    /></label>
     <div id="bird-web-render-common-images">
       <img class="sparkle-particle" src="img/Sparkle.png" />
+      <img class="camera-overlay" src="img/CameraOverlay.png" />
     </div>
     <div class="bird-web-render">
       <img class="head-spritesheet" src="img/{HEAD}.png" />
@@ -25,5 +30,6 @@
       <pre class="config"></pre>
     </div>
     <script src="dist/main.js"></script>
+    <script src="dist/dev/dev.js"></script>
   </body>
 </html>
