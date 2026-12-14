@@ -296,7 +296,7 @@ export const createControls = (
     id: `${idPrefix}-shiny`,
     label: "Shiny bird!",
     description:
-      "Renders the bird with its shiny material and sparkles.\nJust like in the game, the stripes don't show on black, white or grey, and the sparkles can look out of place.",
+      "Renders the bird with its shiny material and sparkles.\nJust like in the game, the stripes are not visible on black or white and are barely visible on grey.\nThe sparkles emit from the same place as in the game, even if it looks odd.",
     onChange: (checked) => bird.setShiny(checked),
   });
 
@@ -314,7 +314,7 @@ export const createControls = (
   const backgroundSwitch = createToggleSwitch({
     id: `${idPrefix}-background`,
     label: "Show background",
-    description: "Enable if the bird's colours blend into the background",
+    description: "Enable if the bird's colours blend into the background.",
     onChange: (checked) => {
       app.renderer.background.color = checked
         ? backgroundColour
