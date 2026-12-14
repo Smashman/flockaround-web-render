@@ -11,6 +11,7 @@
     box-sizing: border-box;
     width: fit-content;
     max-width: 100%;
+    align-items: center;
   }
 
   &.success .bird-web-render__layout {
@@ -34,6 +35,11 @@
     font-size: 0.875rem;
     line-height: 1.375rem;
     cursor: pointer;
+  }
+
+  /* Works around a wiki.gg bug that gives Codex's disabled background and text the same colour. Remove once it's fixed. */
+  .cdx-toggle-button:disabled {
+    background-color: var(--background-color-disabled-subtle, #eaecf0);
   }
 
   /* Matches Codex's switch hover styles, which only apply when hovering the input or its label. */
