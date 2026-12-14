@@ -296,7 +296,7 @@ export const createControls = (
     id: `${idPrefix}-shiny`,
     label: "Shiny bird!",
     description:
-      "Renders the bird with its shiny material and sparkles.\nAs in the game, the stripes don't show on black, white or grey, and the sparkles can look out of place.",
+      "Renders the bird with its shiny material and sparkles.\nJust like in the game, the stripes don't show on black, white or grey, and the sparkles can look out of place.",
     onChange: (checked) => bird.setShiny(checked),
   });
 
