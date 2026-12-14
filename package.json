@@ -6,7 +6,7 @@
   "type": "module",
   "private": true,
   "scripts": {
-    "build": "tsdown --minify",
+    "build": "tsdown",
     "build-watch": "tsdown --watch --sourcemap",
     "serve": "live-server --watch=\"dist/main.js,index.html\"",
     "dev": "concurrently 'pn build-watch' 'pn serve'",

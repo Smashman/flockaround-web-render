@@ -18,6 +18,21 @@ Project that uses Pixi.js to render [Flock Around](https://store.steampowered.co
 5. Copy `Sparkle.png` and `CameraOverlay.png` from `Art/UI` in the Flock Around game files into `img`.
 6. `pnpm dev`
 
+## Deploying to the wiki
+
+`pnpm build` writes these files to `dist`:
+
+| File           | Wiki page                                     | Contents                              |
+| -------------- | --------------------------------------------- | ------------------------------------- |
+| `main.js`      | `MediaWiki:Gadgets/birdRenderer/main.js`      | This project's code, not minified     |
+| `libraries.js` | `MediaWiki:Gadgets/birdRenderer/libraries.js` | The parts of Pixi.js and Valibot used |
+| `main.css`     | `MediaWiki:Gadgets/birdRenderer/main.css`     | The gadget's styles                   |
+| `common.css`   | Copied into `MediaWiki:Common.css`            | Hides the images the gadget reads     |
+
+The gadget's definition needs `"package": true`, with `main.js` as the first script in `pages`, as that's the one MediaWiki runs.
+
+`libraries.js` usually only changes when a library is updated or a new part of one is used. When it does, upload it before `main.js`.
+
 ## Generating the bird data
 
 ```sh
@@ -39,6 +54,15 @@ The script runs on Node directly, so it needs a Node version with TypeScript typ
 
 Copyright &copy; 2026 Ben Williams
 
+This project's own code is available under either of these licenses, at your option:
+
+- [GNU General Public License v3.0 or later](https://www.gnu.org/licenses/gpl-3.0.html)
+- [Creative Commons Attribution-ShareAlike 4.0 International](https://creativecommons.org/licenses/by-sa/4.0/)
+
+This doesn't cover code ported from Flock Around, such as `src/shader/shiny.frag`, or the libraries in `libraries.js`, which keep their own licenses.
+
+### GNU General Public License
+
 This program is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
 the Free Software Foundation, either version 3 of the License, or
@@ -51,4 +75,4 @@ GNU General Public License for more details.
 
 A copy of the GNU General Public License can be found at http://www.gnu.org/licenses/.
 
-For your convenience, a copy of this license is included.
+For your convenience, a copy of this license is included in [LICENSE](LICENSE).
