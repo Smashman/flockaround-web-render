@@ -1,18 +1,7 @@
 import type { Application, Container } from "pixi.js";
 import type { Bird, BirdDirection, HeadDirection } from "./bird";
 import { backgroundColour, transparentClearColour } from "./constants";
-import { capitaliseFirstLetter } from "./utils";
-
-const createElement = <Tag extends keyof HTMLElementTagNameMap>(
-  tag: Tag,
-  className: string,
-  ...children: (Node | string)[]
-) => {
-  const element = document.createElement(tag);
-  element.className = className;
-  element.append(...children);
-  return element;
-};
+import { capitaliseFirstLetter, createElement } from "./utils";
 
 /** A group of Codex CSS-only radios in a Codex field. */
 const createRadioGroup = <Value extends string>({

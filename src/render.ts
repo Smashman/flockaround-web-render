@@ -4,7 +4,7 @@ import { Bird } from "./bird";
 import { webRenderBirdConfigSchema } from "./configSchema";
 import { canvasDimension, transparentClearColour } from "./constants";
 import { createControls } from "./controls";
-import { RenderError, withRenderError } from "./log";
+import { logError, RenderError, withRenderError } from "./log";
 import "./main.css";
 
 const root = document.documentElement;
@@ -176,6 +176,14 @@ export const renderBird = async (
   renderElement.append(layoutElement);
 
   const app = await initialisePixiApp(layoutElement);
+
+  // Browsers limit how many WebGL contexts can be active, and drop the oldest when a page goes over.
+  app.canvas.addEventListener("webglcontextlost", () => {
+    logError(
+      "The browser stopped the WebGL on the following canvas, possibly because the page has too many birds.",
+      app.canvas,
+    );
+  });
 
   const mainContainer = new Container();
   mainContainer.position.x = canvasDimension / 2;
