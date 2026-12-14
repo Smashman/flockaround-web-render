@@ -6,7 +6,8 @@
     "verbatimModuleSyntax": true,
     "skipLibCheck": true,
     "allowImportingTsExtensions": true,
-    "types": ["node"]
+    "types": ["node"],
+    "noUnusedLocals": true
   },
   "include": ["src", "scripts", "tsdown.config.ts", "libraries-banner.ts"]
 }

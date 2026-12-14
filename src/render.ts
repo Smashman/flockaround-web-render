@@ -1,17 +1,11 @@
-import { Application, Container, Graphics, Sprite, Texture } from "pixi.js";
+import { Application, Container, Sprite, Texture } from "pixi.js";
 import * as v from "valibot";
 import { Bird } from "./bird";
 import { webRenderBirdConfigSchema } from "./configSchema";
-import {
-  canvasDimension,
-  DEBUG_MODE,
-  transparentClearColour,
-} from "./constants";
+import { canvasDimension, transparentClearColour } from "./constants";
 import { createControls } from "./controls";
 import { RenderError, withRenderError } from "./log";
 import "./main.css";
-
-const viewfinderDimension = canvasDimension * 0.85;
 
 const root = document.documentElement;
 
@@ -50,8 +44,13 @@ const initialisePixiApp = async (layoutElement: HTMLDivElement) => {
     backgroundColor: transparentClearColour,
     width: canvasDimension,
     height: canvasDimension,
+    // Draws at the screen's own resolution, so high-density screens don't have to stretch the canvas.
+    resolution: window.devicePixelRatio,
+    autoDensity: true,
     preference: "webgl",
   });
+  // Pixi sets a fixed height, which would squash the canvas when the stylesheet narrows it.
+  app.canvas.style.height = "auto";
 
   layoutElement.append(app.canvas);
 
@@ -167,7 +166,6 @@ export const renderBird = async (
         headSheetElement,
         bodySheetElement,
         sparkleImage,
-        viewfinderDimension,
       }),
     "Unknown bird error occurred. Exiting",
   );
@@ -186,53 +184,6 @@ export const renderBird = async (
   app.stage.addChild(mainContainer);
 
   mainContainer.addChild(bird.container);
-
-  if (DEBUG_MODE) {
-    const debugContainer = new Container();
-    debugContainer.zIndex = 100;
-    debugContainer.x = canvasDimension / 2;
-    debugContainer.y = canvasDimension / 2;
-
-    app.stage.addChild(debugContainer);
-
-    const centrePoint = new Graphics().circle(0, 0, 5).stroke({
-      width: 2,
-      color: "#00ff00",
-    });
-
-    const footPoint = new Graphics()
-      .circle(0, viewfinderDimension / 2, 5)
-      .stroke({
-        width: 2,
-        color: "red",
-      });
-    const headPoint = new Graphics()
-      .circle(0, -viewfinderDimension / 2, 5)
-      .stroke({
-        width: 2,
-        color: "yellow",
-      });
-
-    const encompassingCircle = new Graphics()
-      .circle(0, 0, viewfinderDimension / 2)
-      .stroke({
-        width: 2,
-        color: "rebeccapurple",
-      });
-
-    const viewfinderLine = new Graphics()
-      .moveTo(0, -viewfinderDimension / 2)
-      .lineTo(0, viewfinderDimension / 2)
-      .stroke({ width: 2, color: "white" });
-
-    debugContainer.addChild(
-      centrePoint,
-      footPoint,
-      headPoint,
-      encompassingCircle,
-      viewfinderLine,
-    );
-  }
 
   const { cameraOverlay, updateCameraOverlayTint } = createCameraOverlay(
     cameraOverlayImage,

@@ -8,7 +8,6 @@ import {
   Shader,
   Texture,
 } from "pixi.js";
-import * as v from "valibot";
 import {
   flyingPoseNameId,
   trunkPerchPointId,
@@ -64,21 +63,37 @@ const bodyFrameNames = [
 ] as const;
 type BodyFrame = (typeof bodyFrameNames)[number];
 
+type PossibleHead = { frame: HeadFrame; flipped: boolean };
+
 type Shaders = { default: Shader; shiny: Shader };
 
 /** The game rates a photo's size as perfect when head to foot is 45% of the frame's height (game's BirdDescription.CalculateSizeRating). */
-const perfectPhotoViewfinderRatio = 0.45;
+const perfectPhotoViewfinderDimension = canvasDimension * 0.45;
 
-/** Space kept between the canvas edge and a bird shrunk to fit inside it. */
-const shrunkCanvasPadding = 10;
+/** The least space kept between the bird's visible pixels and the canvas edge. */
+const canvasPadding = 10;
+
+/** The most a bird is enlarged to fill the canvas, as small birds' spritesheets look rough beyond it. */
+const maxFillScale = 1.5;
 
 const rotate = ({ x, y }: Position, angle: number): Position => ({
   x: x * Math.cos(angle) - y * Math.sin(angle),
   y: x * Math.sin(angle) + y * Math.cos(angle),
 });
 
-/** A frame's visible pixels, relative to its centre. */
+/** The edges of some visible pixels, relative to their frame's centre or container's origin. */
 type Bounds = { left: number; top: number; right: number; bottom: number };
+
+const boundsOf = (points: Position[]): Bounds => {
+  const xs = points.map(({ x }) => x);
+  const ys = points.map(({ y }) => y);
+  return {
+    left: Math.min(...xs),
+    top: Math.min(...ys),
+    right: Math.max(...xs),
+    bottom: Math.max(...ys),
+  };
+};
 
 /** Each frame's visible pixels, or the whole frame for any the browser won't let be read. */
 const measureVisibleBounds = (
@@ -162,7 +177,6 @@ interface BirdConstructorParams {
   headSheetElement: HTMLImageElement;
   bodySheetElement: HTMLImageElement;
   sparkleImage: HTMLImageElement;
-  viewfinderDimension: number;
 }
 
 const defaultValues: {
@@ -282,9 +296,7 @@ export class Bird {
   private readonly sparkles: ShinySparkles;
 
   readonly config: WebRenderBirdConfig;
-  /** The height the head to foot fills, centred on the canvas. */
-  private viewfinderDimension: number;
-  private readonly defaultViewfinderDimension: number;
+  private perfectPhoto: boolean = false;
 
   private readonly headTextures: Textures<HeadFrame>;
   private readonly bodyTextures: Textures<BodyFrame>;
@@ -321,11 +333,8 @@ export class Bird {
     headSheetElement,
     bodySheetElement,
     sparkleImage,
-    viewfinderDimension,
   }: BirdConstructorParams) {
     this.config = config;
-    this.viewfinderDimension = viewfinderDimension;
-    this.defaultViewfinderDimension = viewfinderDimension;
 
     this.movingPoseLabel =
       movingPoseLabels[config.special_pose_name.id] ??
@@ -595,7 +604,7 @@ export class Bird {
     const newScale =
       1 /
       ((this.headMesh.y * -1 + offsets.head - offsets.foot) /
-        this.viewfinderDimension);
+        perfectPhotoViewfinderDimension);
     return {
       scale: newScale,
       yPosition: (offsets.foot + offsets.centre) * newScale,
@@ -614,7 +623,7 @@ export class Bird {
       Math.pow(adjacentLength, 2) + Math.pow(oppositeLength, 2),
     );
 
-    const newScale = this.viewfinderDimension / hypotenuseLength;
+    const newScale = perfectPhotoViewfinderDimension / hypotenuseLength;
 
     const midPointOfHypotenuse = {
       x: this.headOffset.x + offsets.head.x - adjacentLength / 2,
@@ -634,7 +643,7 @@ export class Bird {
 
     const newPosition = {
       x: -rotatedCentre.x * newScale,
-      y: -rotatedCentre.y * newScale - this.viewfinderDimension / 2,
+      y: -rotatedCentre.y * newScale - perfectPhotoViewfinderDimension / 2,
     };
 
     return {
@@ -755,18 +764,49 @@ export class Bird {
     this.setTilt(0);
     this.poseSetters[pose]();
     this.applyHeadDirection();
-    this.fitToCanvas();
+    this.frameBird();
+  }
+
+  /** Places the bird by its pose and direction alone, so turning its head never moves it. */
+  private frameBird() {
+    if (this.perfectPhoto) {
+      this.framePerfectPhoto();
+    } else {
+      this.fillCanvas();
+    }
+  }
+
+  /** Centres the bird with the pose's own head, and scales it until any head the pose can show reaches the padding, or it's at its largest. */
+  private fillCanvas() {
+    const [ownHead] = this.possibleHeads;
+    const { left, top, right, bottom } = boundsOf(
+      this.visibleCorners([ownHead]),
+    );
+    const centre = { x: (left + right) / 2, y: (top + bottom) / 2 };
+
+    const furthest = Math.max(
+      ...this.visibleCorners().map(({ x, y }) =>
+        Math.max(Math.abs(x - centre.x), Math.abs(y - centre.y)),
+      ),
+    );
+    const scale = Math.min(
+      maxFillScale,
+      (canvasDimension / 2 - canvasPadding) / furthest,
+    );
+
+    this.container.scale.set(scale);
+    this.container.position.set(-centre.x * scale, -centre.y * scale);
   }
 
   /**
-   * The game's framing can bring parts of the bird, such as a long bill, spread wings or a head above the frame, to or past the canvas edge.
+   * The game's framing can bring parts of the bird, such as a long bill or spread wings, to or past the canvas edge.
    * Those birds are shrunk towards the canvas centre until every visible pixel is at least the padding inside it.
    */
-  private fitToCanvas() {
+  private framePerfectPhoto() {
     // Poses position the bird from the viewfinder's bottom edge, half a viewfinder below the canvas centre the container sits on.
     const position = {
       x: this.directionalValue(this.position.x),
-      y: this.position.y + this.viewfinderDimension / 2,
+      y: this.position.y + perfectPhotoViewfinderDimension / 2,
     };
 
     const furthest = Math.max(
@@ -777,31 +817,56 @@ export class Bird {
         ),
       ),
     );
-    const canvasHalf = canvasDimension / 2;
-    const fit =
-      furthest > canvasHalf - shrunkCanvasPadding
-        ? (canvasHalf - shrunkCanvasPadding) / furthest
-        : 1;
+    const fit = Math.min(1, (canvasDimension / 2 - canvasPadding) / furthest);
 
     this.container.scale.set(this.scale * fit);
     this.container.position.set(position.x * fit, position.y * fit);
   }
 
-  /** The corners of the head and body's visible pixels, in the container's space. */
-  private visibleCorners(): Position[] {
+  /** Every head the pose can show facing either way, before the bird itself is mirrored. The pose's own head is first. */
+  private get possibleHeads(): PossibleHead[] {
+    const side = { frame: "side", flipped: false } as const;
+    const flippedSide = { frame: "side", flipped: true } as const;
+    const towards = { frame: "towards", flipped: false } as const;
+    const away = { frame: "away", flipped: false } as const;
+
+    switch (this.pose) {
+      case "front":
+        return [towards, side];
+      case "back":
+        return [away, flippedSide];
+      case "side":
+      case "pecking":
+        return [side, flippedSide, towards, away];
+      case "moving":
+        return [side];
+      case "soar":
+        return [{ frame: "soar", flipped: false }];
+    }
+  }
+
+  /** The corners of the visible pixels of the body and the heads, in the container's space. */
+  private visibleCorners(
+    heads: PossibleHead[] = this.possibleHeads,
+  ): Position[] {
     // Both flapping frames count, so the bird doesn't change size as it flaps.
     const bodyFrames: BodyFrame[] =
       this.pose === "moving" ? ["move1", "move2"] : [this.bodyFrame];
     const parts = [
-      { mesh: this.headMesh, bounds: this.headVisibleBounds[this.headFrame] },
+      ...heads.map(({ frame, flipped }) => ({
+        mesh: this.headMesh,
+        bounds: this.headVisibleBounds[frame],
+        scaleX: flipped ? -1 : 1,
+      })),
       ...bodyFrames.map((frame) => ({
         mesh: this.bodyMesh,
         bounds: this.bodyVisibleBounds[frame],
+        scaleX: 1,
       })),
     ];
     const bird = this.birdContainer;
 
-    return parts.flatMap(({ mesh, bounds }) =>
+    return parts.flatMap(({ mesh, bounds, scaleX }) =>
       [
         { x: bounds.left, y: bounds.top },
         { x: bounds.right, y: bounds.top },
@@ -809,7 +874,7 @@ export class Bird {
         { x: bounds.left, y: bounds.bottom },
       ].map((corner) => {
         const inMesh = rotate(
-          { x: corner.x * mesh.scale.x, y: corner.y * mesh.scale.y },
+          { x: corner.x * scaleX, y: corner.y },
           mesh.rotation,
         );
         return rotate(
@@ -823,12 +888,10 @@ export class Bird {
     );
   }
 
-  /** Sizes the bird as the game rates a perfect photo, rather than filling the viewfinder. */
+  /** Frames the bird as the game rates a perfect photo, rather than filling the canvas. */
   setPerfectPhoto(perfectPhoto: boolean) {
-    this.viewfinderDimension = perfectPhoto
-      ? canvasDimension * perfectPhotoViewfinderRatio
-      : this.defaultViewfinderDimension;
-    this.applyPose();
+    this.perfectPhoto = perfectPhoto;
+    this.frameBird();
   }
 
   setShiny(shiny = true) {
@@ -864,7 +927,7 @@ export class Bird {
     this.setScale(this.scale);
     this.setPosition(this.position);
     this.applyHeadDirection();
-    this.fitToCanvas();
+    this.frameBird();
   }
 
   setHeadDirection(headDirection: HeadDirection) {
