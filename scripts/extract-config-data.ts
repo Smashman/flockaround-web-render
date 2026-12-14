@@ -103,6 +103,7 @@ const minimalConfig = (config: BirdConfig): MinimalConfig => {
     ...(config.visuals_scale_factor !== 1 && {
       visuals_scale_factor: config.visuals_scale_factor,
     }),
+    ...(config.should_sink_when_flying && { should_sink_when_flying: true }),
   };
 };
 

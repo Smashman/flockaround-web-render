@@ -276,7 +276,8 @@ export const createControls = (
   const shinySwitch = createToggleSwitch({
     id: `${idPrefix}-shiny`,
     label: "Shiny bird!",
-    description: "Renders the bird with its shiny material and sparkles.",
+    description:
+      "Renders the bird with its shiny material and sparkles.\nThe sparkles are placed as they are in the game, even if they look out of place.",
     onChange: (checked) => bird.setShiny(checked),
   });
 

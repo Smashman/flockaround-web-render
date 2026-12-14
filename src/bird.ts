@@ -46,6 +46,9 @@ const movingPoseLabels: Record<number, MovingPoseLabel> = {
  */
 const sidewaysBodyTilt = Math.PI / 4;
 
+/** How far the game lowers a swimming bird into the water, as a fraction of its head's height (BirdVisuals.ApplyPoseAndAddTweenableModifiers). */
+const swimmingSinkRatio = 0.9;
+
 type Textures<Keys extends string> = {
   [K in Keys]: Texture;
 };
@@ -760,6 +763,14 @@ export class Bird {
       this.headMesh.y = this.headOffset.y;
       this.bodyMesh.y = this.bodyOffset;
     }
+
+    this.sparkles.placeEmitter({
+      birdLiesFlat: pose === "soar",
+      birdLoweredBy:
+        pose === "moving" && this.config.should_sink_when_flying
+          ? -this.headOffset.y * swimmingSinkRatio
+          : 0,
+    });
 
     this.setTilt(0);
     this.poseSetters[pose]();

@@ -91,9 +91,11 @@ export class ShinySparkles {
 
   private readonly particles: Particle[];
   private readonly textureSize: number;
+  private readonly visualsScaleFactor: number;
   private _emitting = false;
 
   constructor(image: HTMLImageElement, visualsScaleFactor: number) {
+    this.visualsScaleFactor = visualsScaleFactor;
     // The game scales the bird but not its sparkles, so they're smaller next to a scaled-up bird.
     this.container.scale.set(1 / visualsScaleFactor);
     const texture = Texture.from(image);
@@ -114,6 +116,21 @@ export class ShinySparkles {
         spawnTimer: 0,
       };
     });
+  }
+
+  /**
+   * Places the emitter for a pose. The game keeps it at a fixed height above the bird's origin, whatever the bird's visuals do.
+   * A bird lying flat is seen from below, which hides that height. A bird lowered by some px leaves the emitter that much higher.
+   */
+  placeEmitter({
+    birdLiesFlat,
+    birdLoweredBy,
+  }: {
+    birdLiesFlat: boolean;
+    birdLoweredBy: number;
+  }) {
+    const height = birdLiesFlat ? 0 : settings.emitterHeight * pxPerUnit;
+    this.container.y = -(height + birdLoweredBy) / this.visualsScaleFactor;
   }
 
   get emitting() {
@@ -158,7 +175,7 @@ export class ShinySparkles {
       const { sprite } = particle;
       sprite.visible = life < 1;
       sprite.x = particle.position[0] * pxPerUnit;
-      sprite.y = -(particle.position[1] + settings.emitterHeight) * pxPerUnit;
+      sprite.y = -particle.position[1] * pxPerUnit;
       sprite.scale.set(
         (particle.size * piecewiseLinear(scaleCurve, life) * pxPerUnit) /
           this.textureSize,

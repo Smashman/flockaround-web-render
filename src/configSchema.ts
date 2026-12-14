@@ -61,6 +61,7 @@ export const webRenderBirdConfigSchema = v.pipe(
     }),
     flap_animation_speed: v.optional(v.number(), 10),
     visuals_scale_factor: v.optional(v.number(), 1),
+    should_sink_when_flying: v.optional(v.boolean(), false),
     has_soaring_pose: v.optional(v.boolean(), false),
     supported_perch_points_weights: v.optional(
       v.array(v.object({ perch_point: v.number(), weight: v.number() })),

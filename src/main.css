@@ -31,9 +31,15 @@
     contain: inline-size;
   }
 
+  /* Codex centres the switch, which leaves it halfway down longer descriptions. */
+  .cdx-toggle-switch {
+    align-items: flex-start;
+  }
+
   .cdx-toggle-switch .cdx-label__description {
     font-size: 0.875rem;
     line-height: 1.375rem;
+    white-space: pre-line; /* Keeps the line breaks in descriptions */
     cursor: pointer;
   }
 
