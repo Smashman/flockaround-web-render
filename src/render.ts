@@ -6,6 +6,7 @@ import { canvasDimension, transparentClearColour } from "./constants";
 import { createControls } from "./controls";
 import { logError, RenderError, withRenderError } from "./log";
 import "./main.css";
+import { loadControlsOpen, saveControlsOpen } from "./settings";
 
 const root = document.documentElement;
 
@@ -207,6 +208,17 @@ export const renderBird = async (
     updateCameraOverlayTint,
   );
 
+  controls.open = loadControlsOpen();
+  controls.addEventListener("toggle", () => {
+    // Opening on page load or in the wide layout also fires this, but isn't the reader's choice.
+    if (
+      !renderElement.classList.contains("wide") &&
+      controls.open !== loadControlsOpen()
+    ) {
+      saveControlsOpen(controls.open);
+    }
+  });
+
   layoutElement.append(controls);
   renderElement.classList.add("success");
 
@@ -220,9 +232,7 @@ export const renderBird = async (
       return;
     }
     renderElement.classList.toggle("wide", wide);
-    if (wide) {
-      controls.open = true;
-    }
+    controls.open = wide || loadControlsOpen();
   });
   layoutObserver.observe(renderElement);
 

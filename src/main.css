@@ -12,6 +12,10 @@
     width: fit-content;
     max-width: 100%;
     align-items: center;
+
+    @media (max-width: 720px) {
+      margin-inline: auto;
+    }
   }
 
   &.success .bird-web-render__layout {
