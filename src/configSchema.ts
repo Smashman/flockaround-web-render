@@ -6,6 +6,9 @@ export const flyingPoseNameId = 4000828578;
 // Birds that can perch on trunks peck (PerchPointType_Trunk's animation is PeckWood).
 export const trunkPerchPointId = 2512811099;
 
+/** The American Woodcock's bob (game's BirdIdleAnimationType.WoodcockDance). */
+export const danceIdleAnimation = 1;
+
 const xySchema = v.object({ X: v.number(), Y: v.number() });
 
 const oneDimensionalOffsetsSchema = v.object({
@@ -62,6 +65,8 @@ export const webRenderBirdConfigSchema = v.pipe(
     flap_animation_speed: v.optional(v.number(), 10),
     visuals_scale_factor: v.optional(v.number(), 1),
     should_sink_when_flying: v.optional(v.boolean(), false),
+    idle_animation: v.optional(v.number(), 0),
+    move_head_when_tweeting: v.optional(v.boolean(), false),
     has_soaring_pose: v.optional(v.boolean(), false),
     supported_perch_points_weights: v.optional(
       v.array(v.object({ perch_point: v.number(), weight: v.number() })),

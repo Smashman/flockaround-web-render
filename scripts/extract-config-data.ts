@@ -104,6 +104,10 @@ const minimalConfig = (config: BirdConfig): MinimalConfig => {
       visuals_scale_factor: config.visuals_scale_factor,
     }),
     ...(config.should_sink_when_flying && { should_sink_when_flying: true }),
+    ...(config.idle_animation !== 0 && {
+      idle_animation: config.idle_animation,
+    }),
+    ...(config.move_head_when_tweeting && { move_head_when_tweeting: true }),
   };
 };
 

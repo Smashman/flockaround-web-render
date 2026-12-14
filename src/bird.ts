@@ -9,6 +9,7 @@ import {
   Texture,
 } from "pixi.js";
 import {
+  danceIdleAnimation,
   flyingPoseNameId,
   trunkPerchPointId,
   type WebRenderBirdConfig,
@@ -48,6 +49,24 @@ const sidewaysBodyTilt = Math.PI / 4;
 
 /** How far the game lowers a swimming bird into the water, as a fraction of its head's height (BirdVisuals.ApplyPoseAndAddTweenableModifiers). */
 const swimmingSinkRatio = 0.9;
+
+/** The game's woodcock dance moves the body this many px forward and down, and back again, while the head stays still (BirdVisuals.GenerateIdleAnimation). */
+const danceDistance = 10;
+/** The seconds each dance movement takes: twice the American Woodcock's stat_ground_move_speed. */
+const danceDuration = 0.5;
+
+/** How far through its movement the body is, from 0 at rest to 1 at its furthest, using the game's sine easing out and back. */
+const danceProgress = (time: number) => {
+  const half = danceDuration / 2;
+  return time < half
+    ? 1 - Math.cos(((time / half) * Math.PI) / 2)
+    : 1 - Math.sin(((time / half - 1) * Math.PI) / 2);
+};
+
+/** The game shakes the Laughing Kookaburra's head up and down by this many px while it calls (BirdVisuals._Process). */
+const laughDistance = 10;
+/** The seconds between the game's random changes to the laugh's speed, which can also pause it. */
+const laughChangeInterval = 0.15;
 
 type Textures<Keys extends string> = {
   [K in Keys]: Texture;
@@ -289,6 +308,20 @@ export class Bird {
   readonly hasSoaringPose: boolean = false;
   readonly hasPeckingPose: boolean = false;
 
+  readonly hasDance: boolean = false;
+  private dancing: boolean = false;
+  private danceTimer: number = 0;
+
+  readonly hasLaugh: boolean = false;
+  private laughing: boolean = false;
+  private laughPaused: boolean = false;
+  /** In radians a second. */
+  private laughSpeed: number = 0;
+  private laughAngle: number = 0;
+  private laughChangeTimer: number = 0;
+  /** How far the laugh has moved the head, from -1 to 1. */
+  private laughProgress: number = 0;
+
   readonly headFrameCount: number = 3;
   readonly bodyFrameCount: number = 5;
 
@@ -348,6 +381,10 @@ export class Bird {
     this.hasPeckingPose = config.supported_perch_points_weights.some(
       ({ perch_point }) => perch_point === trunkPerchPointId,
     );
+
+    this.hasDance = config.idle_animation === danceIdleAnimation;
+    this.dancing = this.hasDance;
+    this.hasLaugh = config.move_head_when_tweeting;
 
     if (this.hasSoaringPose) {
       this.headFrameCount = 4;
@@ -606,7 +643,7 @@ export class Bird {
   private calculateOneDimensionScalePosition(offsets: OneDimensionalOffsets) {
     const newScale =
       1 /
-      ((this.headMesh.y * -1 + offsets.head - offsets.foot) /
+      ((this.headRestingY * -1 + offsets.head - offsets.foot) /
         perfectPhotoViewfinderDimension);
     return {
       scale: newScale,
@@ -755,14 +792,8 @@ export class Bird {
       this.headMesh.x = 0;
     }
 
-    // Like the game's Above pose, soaring moves the body to the origin and the head with it (BirdVisuals.SetPose).
-    if (pose === "soar") {
-      this.headMesh.y = this.headOffset.y - this.bodyOffset;
-      this.bodyMesh.y = 0;
-    } else {
-      this.headMesh.y = this.headOffset.y;
-      this.bodyMesh.y = this.bodyOffset;
-    }
+    this.placeHead();
+    this.placeBody();
 
     this.sparkles.placeEmitter({
       birdLiesFlat: pose === "soar",
@@ -776,6 +807,76 @@ export class Bird {
     this.poseSetters[pose]();
     this.applyHeadDirection();
     this.frameBird();
+  }
+
+  /** Like the game's Above pose, soaring moves the body to the origin and the head with it (BirdVisuals.SetPose). */
+  private get headRestingY() {
+    return this.pose === "soar"
+      ? this.headOffset.y - this.bodyOffset
+      : this.headOffset.y;
+  }
+
+  private placeHead() {
+    const progress = this.canLaugh ? this.laughProgress : 0;
+    this.headMesh.y = this.headRestingY + progress * laughDistance;
+  }
+
+  /** Shakes the head at a speed that keeps changing, or settles it when the bird pauses or stops laughing. */
+  private updateLaugh(deltaSeconds: number) {
+    this.laughChangeTimer += deltaSeconds;
+    if (this.laughChangeTimer > laughChangeInterval) {
+      this.laughChangeTimer = 0;
+      this.laughSpeed = 30 + Math.floor(Math.random() * 10) * 2;
+      this.laughPaused = Math.random() < 0.25;
+    }
+
+    if (this.laughing && !this.laughPaused) {
+      this.laughAngle += deltaSeconds * this.laughSpeed;
+      this.laughProgress = -Math.sin(this.laughAngle);
+    } else {
+      this.laughAngle = 0;
+      // The game halves it every frame, which is taken as 60 a second here.
+      this.laughProgress *= 0.5 ** (deltaSeconds * 60);
+    }
+    this.placeHead();
+  }
+
+  private get isStanding() {
+    return (
+      this.pose === "front" || this.pose === "side" || this.pose === "back"
+    );
+  }
+
+  /** Like the game, birds only dance when standing. */
+  get canDance() {
+    return this.hasDance && this.isStanding;
+  }
+
+  /** The game can carry a laugh on into flight, but birds never choose to start one there. */
+  get canLaugh() {
+    return this.hasLaugh && this.isStanding;
+  }
+
+  /** Where the body goes in the pose, given how far through its dance movement it is. */
+  private bodyPosition(progress: number): Position {
+    const restingY = this.pose === "soar" ? 0 : this.bodyOffset;
+    const distance = progress * danceDistance;
+    switch (this.pose) {
+      case "side":
+        return { x: -distance, y: restingY + distance };
+      case "front":
+      case "back":
+        return { x: 0, y: restingY + distance };
+      default:
+        return { x: 0, y: restingY };
+    }
+  }
+
+  private placeBody() {
+    const { x, y } = this.bodyPosition(
+      this.dancing ? danceProgress(this.danceTimer) : 0,
+    );
+    this.bodyMesh.position.set(x, y);
   }
 
   /** Places the bird by its pose and direction alone, so turning its head never moves it. */
@@ -863,35 +964,45 @@ export class Bird {
     // Both flapping frames count, so the bird doesn't change size as it flaps.
     const bodyFrames: BodyFrame[] =
       this.pose === "moving" ? ["move1", "move2"] : [this.bodyFrame];
+    // So do the whole dance and laugh, even when they're switched off.
+    const bodyPositions = (this.hasDance ? [0, 1] : [0]).map((progress) =>
+      this.bodyPosition(progress),
+    );
+    const headYs = (this.canLaugh ? [-1, 1] : [0]).map(
+      (progress) => this.headRestingY + progress * laughDistance,
+    );
     const parts = [
-      ...heads.map(({ frame, flipped }) => ({
-        mesh: this.headMesh,
-        bounds: this.headVisibleBounds[frame],
-        scaleX: flipped ? -1 : 1,
-      })),
-      ...bodyFrames.map((frame) => ({
-        mesh: this.bodyMesh,
-        bounds: this.bodyVisibleBounds[frame],
-        scaleX: 1,
-      })),
+      ...heads.flatMap(({ frame, flipped }) =>
+        headYs.map((y) => ({
+          position: { x: this.headMesh.x, y },
+          rotation: this.headMesh.rotation,
+          bounds: this.headVisibleBounds[frame],
+          scaleX: flipped ? -1 : 1,
+        })),
+      ),
+      ...bodyFrames.flatMap((frame) =>
+        bodyPositions.map((position) => ({
+          position,
+          rotation: 0,
+          bounds: this.bodyVisibleBounds[frame],
+          scaleX: 1,
+        })),
+      ),
     ];
     const bird = this.birdContainer;
 
-    return parts.flatMap(({ mesh, bounds, scaleX }) =>
+    return parts.flatMap(({ position, rotation, bounds, scaleX }) =>
       [
         { x: bounds.left, y: bounds.top },
         { x: bounds.right, y: bounds.top },
         { x: bounds.right, y: bounds.bottom },
         { x: bounds.left, y: bounds.bottom },
       ].map((corner) => {
-        const inMesh = rotate(
-          { x: corner.x * scaleX, y: corner.y },
-          mesh.rotation,
-        );
+        const inMesh = rotate({ x: corner.x * scaleX, y: corner.y }, rotation);
         return rotate(
           {
-            x: (inMesh.x + mesh.x) * bird.scale.x,
-            y: (inMesh.y + mesh.y) * bird.scale.y,
+            x: (inMesh.x + position.x) * bird.scale.x,
+            y: (inMesh.y + position.y) * bird.scale.y,
           },
           bird.rotation,
         );
@@ -914,6 +1025,16 @@ export class Bird {
       this.bodyMesh.shader = this.bodyShaders.default;
     }
     this.sparkles.emitting = shiny;
+  }
+
+  setDancing(dancing: boolean) {
+    this.dancing = dancing;
+    this.danceTimer = 0;
+    this.placeBody();
+  }
+
+  setLaughing(laughing: boolean) {
+    this.laughing = laughing;
   }
 
   setBirdDirection(birdDirection: BirdDirection) {
@@ -979,6 +1100,15 @@ export class Bird {
     bodyTime.uTime = (bodyTime.uTime + timeDelta) % shinyTimeWrap;
 
     this.sparkles.update(timeDelta);
+
+    if (this.dancing) {
+      this.danceTimer = (this.danceTimer + timeDelta) % danceDuration;
+      this.placeBody();
+    }
+
+    if (this.hasLaugh) {
+      this.updateLaugh(timeDelta);
+    }
 
     this.movementTimer += deltaMS * this.movementAnimationSpeed;
 

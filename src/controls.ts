@@ -69,16 +69,19 @@ const createToggleSwitch = ({
   id,
   label,
   description,
+  checked = false,
   onChange,
 }: {
   id: string;
   label: string;
   description?: string;
+  checked?: boolean;
   onChange: (checked: boolean) => void;
 }) => {
   const input = createElement("input", "cdx-toggle-switch__input");
   input.type = "checkbox";
   input.role = "switch";
+  input.checked = checked;
   input.id = id;
   input.onchange = () => onChange(input.checked);
 
@@ -99,7 +102,14 @@ const createToggleSwitch = ({
     descriptionElement.onclick = () => input.click();
   }
 
-  return createElement(
+  const textElement = createElement(
+    "div",
+    "cdx-toggle-switch__label cdx-label",
+    labelElement,
+    ...(descriptionElement ? [descriptionElement] : []),
+  );
+
+  const element = createElement(
     "span",
     "cdx-toggle-switch cdx-toggle-switch--align-switch",
     input,
@@ -108,13 +118,16 @@ const createToggleSwitch = ({
       "cdx-toggle-switch__switch",
       createElement("span", "cdx-toggle-switch__switch__grip"),
     ),
-    createElement(
-      "div",
-      "cdx-toggle-switch__label cdx-label",
-      labelElement,
-      ...(descriptionElement ? [descriptionElement] : []),
-    ),
+    textElement,
   );
+
+  return {
+    field: createElement("div", "cdx-field", element),
+    setDisabled: (disabled: boolean) => {
+      input.disabled = disabled;
+      textElement.classList.toggle("cdx-label--disabled", disabled);
+    },
+  };
 };
 
 /** A labelled Codex CSS-only toggle button group where one button is pressed at a time. */
@@ -250,7 +263,22 @@ export const createControls = (
     onChange: (headDirection) => bird.setHeadDirection(headDirection),
   });
 
-  /** Shows the head the pose or bird direction picked, and disables directions the pose doesn't allow. */
+  const danceSwitch = createToggleSwitch({
+    id: `${idPrefix}-dance`,
+    label: "Dance",
+    description: "Bobs the bird's body, as it does in the game when standing.",
+    checked: true,
+    onChange: (checked) => bird.setDancing(checked),
+  });
+
+  const laughSwitch = createToggleSwitch({
+    id: `${idPrefix}-laugh`,
+    label: "Laugh",
+    description: "Shakes the bird's head, as it does in the game when calling.",
+    onChange: (checked) => bird.setLaughing(checked),
+  });
+
+  /** Shows the head the pose or bird direction picked, and disables anything the pose doesn't allow. */
   const updatePoseDependentControls = () => {
     birdDirectionGroup.buttons.forEach((button) => {
       button.disabled = !bird.canChangeDirection;
@@ -259,6 +287,8 @@ export const createControls = (
     headDirectionGroup.buttons.forEach((button, index) => {
       button.disabled = !bird.canFaceHead(headDirections[index]);
     });
+    danceSwitch.setDisabled(!bird.canDance);
+    laughSwitch.setDisabled(!bird.canLaugh);
   };
   updatePoseDependentControls();
 
@@ -299,8 +329,10 @@ export const createControls = (
     poseGroup,
     birdDirectionGroup.field,
     headDirectionGroup.field,
-    createElement("div", "cdx-field", shinySwitch),
-    createElement("div", "cdx-field", perfectPhotoSwitch),
-    createElement("div", "cdx-field", backgroundSwitch),
+    shinySwitch.field,
+    perfectPhotoSwitch.field,
+    ...(bird.hasDance ? [danceSwitch.field] : []),
+    ...(bird.hasLaugh ? [laughSwitch.field] : []),
+    backgroundSwitch.field,
   );
 };
