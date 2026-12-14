@@ -15,7 +15,7 @@ Project that uses Pixi.js to render [Flock Around](https://store.steampowered.co
 2. Copy a bird config from the Flock Around game files into `.config` in `index.html`.
 3. Copy the relevant head and body spritesheets from the Flock Around game files into `img`. See the config for the path to the correct files. Place the files in the directory directly. Do not create any subdirectories.
 4. Update `.head-spritesheet` and `.body-spritesheet` `src` attributes to match in `index.html`.
-5. Copy `Sparkle.png` from `Art/UI` in the Flock Around game files into `img`.
+5. Copy `Sparkle.png` and `CameraOverlay.png` from `Art/UI` in the Flock Around game files into `img`.
 6. `pnpm dev`
 
 ## Generating the bird data
