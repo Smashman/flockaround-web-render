@@ -49,9 +49,18 @@ const initialisePixiApp = async (layoutElement: HTMLDivElement) => {
     resolution: window.devicePixelRatio,
     autoDensity: true,
     preference: "webgl",
+    // Nothing here is interactive, and Pixi's pointer handling would stop touches on the canvas from scrolling the page.
+    eventFeatures: {
+      move: false,
+      globalMove: false,
+      click: false,
+      wheel: false,
+    },
   });
   // Pixi sets a fixed height, which would squash the canvas when the stylesheet narrows it.
   app.canvas.style.height = "auto";
+  // Pixi sets this even with its pointer handling turned off.
+  app.canvas.style.touchAction = "";
 
   layoutElement.append(app.canvas);
 
